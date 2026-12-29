@@ -8,7 +8,7 @@ namespace PointTutor {
 static class ShortcutKeys {
     // Keep the saved slot of the old practice key, owned only by the goal dialog.
     internal const int GoalIndex=5;
-    internal static readonly string[] Names={"指向提问","直接讲解","继续追问","停止","框选提问","陪练 · 说出目标"};
+    internal static readonly string[] Names={Locale.T("指向提问"),Locale.T("直接讲解"),Locale.T("继续追问"),Locale.T("停止"),Locale.T("框选提问"),Locale.T("陪练 · 说出目标")};
     internal static readonly int[] Order={0,4,1,2,GoalIndex,3};
     internal static readonly int[] GlobalOrder=Order.Where(i=>i!=GoalIndex).ToArray();
     internal static Keys[] Defaults(){
@@ -63,8 +63,8 @@ sealed class ShortcutEditor:Sheet {
     readonly SoftButton[] fields=new SoftButton[ShortcutKeys.Names.Length];
     readonly Label hint;
     int editing=-1;
-    const string Tip="点击要修改的快捷键，再按新组合。按 Esc 取消录入。";
-    internal ShortcutEditor(Keys[] current):base(504,491,"快捷键设置"){
+    static readonly string Tip=Locale.T("点击要修改的快捷键，再按新组合。按 Esc 取消录入。");
+    internal ShortcutEditor(Keys[] current):base(504,491,Locale.T("快捷键设置")){
         Result=(Keys[])current.Clone();
         hint=Caption(Tip,24,69,456,44,10,false,Night.Dim);
         int top=114;
@@ -74,23 +74,23 @@ sealed class ShortcutEditor:Sheet {
             fields[index].AccessibleName=ShortcutKeys.Names[index];
             top+=49;
         }
-        ActionButton("恢复默认",24,427,120,42,()=>{
+        ActionButton(Locale.T("恢复默认"),24,427,120,42,()=>{
             ShortcutKeys.Defaults().CopyTo(Result,0);
             Record(-1);
         });
-        ActionButton("取消",255,427,86,42,Close).Quiet=true;
-        ActionButton("确定",354,427,126,42,Confirm,true);
+        ActionButton(Locale.T("取消"),255,427,86,42,Close).Quiet=true;
+        ActionButton(Locale.T("确定"),354,427,126,42,Confirm,true);
         Record(-1);
     }
     void Record(int index){
         editing=index;
         for(int i=0;i<fields.Length;i++){
-            fields[i].Text=i==index?"请按新快捷键…":ShortcutKeys.Format(Result[i]);
+            fields[i].Text=i==index?Locale.T("请按新快捷键…"):ShortcutKeys.Format(Result[i]);
             fields[i].Primary=i==index;
             fields[i].Invalidate();
         }
         hint.ForeColor=Night.Dim;
-        hint.Text=index<0?Tip:"使用 Ctrl 或 Alt 搭配字母、数字，可加 Shift。也可使用 F1 至 F11。";
+        hint.Text=index<0?Tip:Locale.T("使用 Ctrl 或 Alt 搭配字母、数字，可加 Shift。也可使用 F1 至 F11。");
     }
     void Warn(string message){
         hint.ForeColor=Surface.Warning;
@@ -102,12 +102,12 @@ sealed class ShortcutEditor:Sheet {
         if(code==Keys.Escape){Record(-1);return true;}
         if(code==Keys.ControlKey||code==Keys.Menu||code==Keys.ShiftKey)return true;
         if(!ShortcutKeys.Allowed(key)){
-            Warn("请使用 Ctrl 或 Alt 搭配字母、数字，或按 F1 至 F11。");
+            Warn(Locale.T("请使用 Ctrl 或 Alt 搭配字母、数字，或按 F1 至 F11。"));
             return true;
         }
         int other=Array.IndexOf(Result,key);
         if(other>=0&&other!=editing){
-            Warn("该组合已用于「"+ShortcutKeys.Names[other]+"」，请换一个。");
+            Warn(Locale.T("该组合已用于「")+ShortcutKeys.Names[other]+Locale.T("」，请换一个。"));
             return true;
         }
         if(!Available(key))return true;
@@ -117,7 +117,7 @@ sealed class ShortcutEditor:Sheet {
     }
     bool Available(Keys key){
         if(!ShortcutKeys.Bind(Handle,301,key)){
-            Warn(ShortcutKeys.Format(key)+" 已被系统或其他应用占用，请换一个。");
+            Warn(ShortcutKeys.Format(key)+Locale.T(" 已被系统或其他应用占用，请换一个。"));
             return false;
         }
         ShortcutKeys.UnregisterHotKey(Handle,301);
@@ -172,12 +172,12 @@ partial class Desk {
         if(shortcutsStarted){
             for(int i=0;i<active.Length;i++){
                 if(registered[i]==active[i])continue;
-                warnings.Add(ShortcutKeys.Format(active[i])+" 被占用");
+                warnings.Add(ShortcutKeys.Format(active[i])+Locale.T(" 被占用"));
                 if(registered[i]!=Keys.None)active[i]=registered[i];
             }
         }
-        string[] captions={"指向","讲解","追问","停止","框选"};
-        previewTip.SetToolTip(practiceButton,"点击打开陪练，再按 "+ShortcutKeys.Format(cfg.Shortcuts[ShortcutKeys.GoalIndex])+" 说出目标");
+        string[] captions={Locale.T("指向"),Locale.T("讲解"),Locale.T("追问"),Locale.T("停止"),Locale.T("框选")};
+        previewTip.SetToolTip(practiceButton,Locale.T("点击打开陪练，再按 ")+ShortcutKeys.Format(cfg.Shortcuts[ShortcutKeys.GoalIndex])+Locale.T(" 说出目标"));
         var full=string.Join("    ",ShortcutKeys.GlobalOrder.Select(i=>ShortcutKeys.Format(active[i])+" "+captions[i]));
         bool common=active.All(k=>(k&Keys.Modifiers)==(active[0]&Keys.Modifiers));
         string compact=full;
@@ -188,20 +188,20 @@ partial class Desk {
         }
         if(warnings.Count>0){
             compact=string.Join("、",warnings)+(registered[4]!=Keys.None&&registered[4]!=cfg.Shortcuts[4]?
-                "，框选用 "+ShortcutKeys.Format(registered[4]):"，点击修改快捷键");
+                Locale.T("，框选用 ")+ShortcutKeys.Format(registered[4]):Locale.T("，点击修改快捷键"));
         }else if(TextRenderer.MeasureText(compact,shortcuts.Font).Width>Math.Max(380,shortcuts.Width)){
-            compact=ShortcutKeys.Format(active[0])+" 指向    "+ShortcutKeys.Format(active[4])+" 框选    ·    全部快捷键";
+            compact=ShortcutKeys.Format(active[0])+Locale.T(" 指向    ")+ShortcutKeys.Format(active[4])+Locale.T(" 框选    ·    全部快捷键");
         }
         shortcuts.Text=compact;
         shortcuts.ForeColor=warnings.Count>0?Surface.Warning:Night.Dim;
-        previewTip.SetToolTip(shortcuts,full+"\n点击打开偏好设置");
-        previewTip.SetToolTip(selectArea,ShortcutKeys.Format(active[4])+" 框选提问，按住 Shift 松开可打字");
-        if(target==null)sourceHint.Text=ShortcutKeys.Format(active[0])+"  指向提问";
+        previewTip.SetToolTip(shortcuts,full+Locale.T("\n点击打开偏好设置"));
+        previewTip.SetToolTip(selectArea,ShortcutKeys.Format(active[4])+Locale.T(" 框选提问，按住 Shift 松开可打字"));
+        if(target==null)sourceHint.Text=ShortcutKeys.Format(active[0])+Locale.T("  指向提问");
         if(registered[4]!=Keys.None&&registered[4]!=cfg.Shortcuts[4])
-            empty.Text="框选请按 "+ShortcutKeys.Format(registered[4])+"，可在设置中更改";
+            empty.Text=Locale.T("框选请按 ")+ShortcutKeys.Format(registered[4])+Locale.T("，可在设置中更改");
         else if(shortcutsStarted&&registered[4]==Keys.None)
-            empty.Text="框选快捷键被占用，请在设置中更改";
-        else empty.Text="移动鼠标，按 "+ShortcutKeys.Format(active[0])+" 说出问题";
+            empty.Text=Locale.T("框选快捷键被占用，请在设置中更改");
+        else empty.Text=Locale.T("移动鼠标，按 ")+ShortcutKeys.Format(active[0])+Locale.T(" 说出问题");
         empty.Invalidate();
     }
     void RunShortcut(int id){

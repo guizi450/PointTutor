@@ -7,3 +7,4 @@
 - [SenseVoice](https://github.com/FunAudioLLM/SenseVoice) / [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)，模型权重受各自许可证约束。
 - 可选 OPPOSans 字体遵循上游字体条款；见 FONT-LICENSES.md。
 - Python 与 npm 依赖遵循各自许可证，参考上游仓库与锁文件。
+- [Inno Setup](https://jrsoftware.org/) installer and its [official language translations](https://jrsoftware.org/inno-setup/translations) follow the upstream license; the optional compiler and pinned translation are not checked into this repository.

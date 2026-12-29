@@ -15,12 +15,12 @@ sealed class Voice:IDisposable {
         speaker?.State==SynthesizerState.Speaking?viseme:neural.Level;
     internal string OutputStatus=>StatusFor(Tone.speaker);
     internal string StatusFor(int id){
-        if(id==-1||neural.Unavailable)return "正在使用系统朗读";
+        if(id==-1||neural.Unavailable)return Locale.T("正在使用系统朗读");
         switch(neural.QwenStatus){
-            case "READY":return "自然朗读已就绪";
-            case "LOADING":return "正在准备声音…";
-            case "FALLBACK":return "已回退至系统朗读";
-            default:return "首次试听将加载声音";
+            case "READY":return Locale.T("自然朗读已就绪");
+            case "LOADING":return Locale.T("正在准备声音…");
+            case "FALLBACK":return Locale.T("已回退至系统朗读");
+            default:return Locale.T("首次试听将加载声音");
         }
     }
     internal void WarmNatural()=>neural.Warm(Tone);
@@ -51,18 +51,19 @@ sealed class Voice:IDisposable {
         try{
             speaker=new SpeechSynthesizer();
             speaker.VisemeReached+=(_,e)=>viseme=e.Viseme==0?0:25+e.Viseme*3;
-            var v=speaker.GetInstalledVoices().FirstOrDefault(x=>x.Enabled && x.VoiceInfo.Culture.Name=="zh-CN");
+            var v=speaker.GetInstalledVoices().FirstOrDefault(x=>x.Enabled && x.VoiceInfo.Culture.TwoLetterISOLanguageName==(Locale.English?"en":"zh"));
             if(v!=null)speaker.SelectVoice(v.VoiceInfo.Name);
             speaker.Rate=2;
             speaker.SetOutputToDefaultAudioDevice();
         }catch{speaker=null;}
     }
     internal static SpeechRecognitionEngine Create(){
-        var info=SpeechRecognitionEngine.InstalledRecognizers().FirstOrDefault(x=>x.Culture.Name=="zh-CN");
-        if(info==null)throw new Exception("未找到 Windows 简体中文语音识别器。");
+        var installed=SpeechRecognitionEngine.InstalledRecognizers();
+        var info=installed.FirstOrDefault(x=>x.Culture.Name==(Locale.English?"en-US":"zh-CN"))??installed.FirstOrDefault(x=>x.Culture.TwoLetterISOLanguageName==(Locale.English?"en":"zh"))??installed.FirstOrDefault();
+        if(info==null)throw new Exception(Locale.T("未找到 Windows 简体中文语音识别器。"));
         var rec=new SpeechRecognitionEngine(info);
         rec.LoadGrammar(new DictationGrammar{Weight=0.6f});
-        var choices=new Choices("这是什么意思","这里是什么意思","这个是什么","这个怎么用","这个参数有什么用","这个调大会怎样","再举个例子","为什么","翻译一下","解释一下这段代码","讲简单一点");
+        var choices=info.Culture.TwoLetterISOLanguageName=="en"?new Choices("What does this mean","What is this","How do I use this","What does this parameter do","Give me an example","Why","Translate this","Explain this code","Explain more simply"):new Choices("这是什么意思","这里是什么意思","这个是什么","这个怎么用","这个参数有什么用","这个调大会怎样","再举个例子","为什么","翻译一下","解释一下这段代码","讲简单一点");
         var g=new GrammarBuilder {Culture=info.Culture};g.Append(choices);
         rec.LoadGrammar(new Grammar(g){Priority=10,Weight=1f});
         rec.InitialSilenceTimeout=TimeSpan.FromSeconds(6);
@@ -84,15 +85,15 @@ sealed class Voice:IDisposable {
         if(promise==null)return;
         if(e.Cancelled)promise.TrySetCanceled();
         else if(e.Error!=null)promise.TrySetException(e.Error);
-        else if(string.IsNullOrWhiteSpace(e.Result?.Text))promise.TrySetException(new Exception("没有听清。目标已保留，可以键入问题或再次提问。"));
+        else if(string.IsNullOrWhiteSpace(e.Result?.Text))promise.TrySetException(new Exception(Locale.T("没有听清。目标已保留，可以键入问题或再次提问。")));
         else promise.TrySetResult(e.Result.Text);
     }
     public bool Listening=>active!=null||fast.Listening;
     internal bool Playing=>neural.Playing||speaker?.State==SynthesizerState.Speaking;
     public Task<string> Listen(bool commands=false){
         if(fast.Ready)return fast.Listen(commands);
-        if(recognizer==null)throw new Exception(err??"语音组件还在加载，请稍后再试。");
-        if(active!=null)throw new Exception("正在关闭上一次收音，请再按一次。");
+        if(recognizer==null)throw new Exception(err??Locale.T("语音组件还在加载，请稍后再试。"));
+        if(active!=null)throw new Exception(Locale.T("正在关闭上一次收音，请再按一次。"));
         var task=new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         windowsInput=0;active=task;
         try{
@@ -101,7 +102,7 @@ sealed class Voice:IDisposable {
         }catch(Exception e){
             active=null;
             try{recognizer.SetInputToNull();}catch{}
-            throw new Exception("麦克风不可用，请检查默认输入和权限。"+e.Message);
+            throw new Exception(Locale.T("麦克风不可用，请检查默认输入和权限。")+e.Message);
         }
         return task.Task;
     }
@@ -138,8 +139,8 @@ class Phrases {
             pending+=ch;
             // Give the voice model both halves of a short question and answer.
             bool join=flowing&&!first&&pending.Length<22&&"？?".IndexOf(ch)>=0;
-            int limit=first?(flowing?12:10):fast?40:65;
-            if(!join&&("。！？!?\n；".IndexOf(ch)>=0 || pending.Length>=limit && "，,：".IndexOf(ch)>=0) && !MathText.Incomplete(pending)){
+            int limit=Locale.English?(first?45:fast?130:180):(first?(flowing?12:10):fast?40:65);
+            if(!join&&(("。！？!?\n；".IndexOf(ch)>=0||(Locale.English&&ch==' '&&pending.Length>=8&&pending[pending.Length-2]=='.')) || pending.Length>=limit && "，,：".IndexOf(ch)>=0) && !MathText.Incomplete(pending)){
                 if(first&&!string.IsNullOrWhiteSpace(MathText.Speak(pending,true)))first=false;
                 voice(pending);pending="";
             }

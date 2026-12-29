@@ -8,7 +8,7 @@ llama=base/"llama"
 for directory in (downloads,models,llama):directory.mkdir(parents=True,exist_ok=True)
 def asset_dir(name):
     return models if name.endswith(".gguf") else downloads
-hf = "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/"
+hf = "https://modelscope.cn/models/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/625828cbd3489786522366e19e22b6f12278e41a/"
 gh = "https://github.com/ggml-org/llama.cpp/releases/download/b13733/"
 assets = [
 (hf,"Qwen3VL-4B-Instruct-Q4_K_M.gguf",2497281664,"66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a"),

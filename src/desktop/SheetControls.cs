@@ -38,12 +38,12 @@ partial class Sheet:Pane {
     protected int Px(int n)=>(int)Math.Round(n*DeviceDpi/96d);
     readonly string heading;
     protected override CreateParams CreateParams{get{var cp=base.CreateParams;cp.ClassStyle|=0x20000;return cp;}}
-    protected Sheet(int w,int h,string title):base(w,h,title+" · 指尖课堂"){
+    protected Sheet(int w,int h,string title):base(w,h,title+Locale.T(" · 指尖课堂")){
         heading=title;
         FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterParent;
         DoubleBuffered=true;ResizeRedraw=true;ClientSize=new Size(w,h);
         var close=ActionButton("×",w-54,19,32,32,Close);
-        close.TabStop=false;close.Font=Face(15);close.ForeColor=Night.Dim;close.AccessibleName="关闭";
+        close.TabStop=false;close.Font=Face(15);close.ForeColor=Night.Dim;close.AccessibleName=Locale.T("关闭");
         Load+=(s,e)=>{
             var area=Screen.FromControl(Owner??this).WorkingArea;
             if(Height>area.Height-18||Width>area.Width-18){

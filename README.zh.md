@@ -11,6 +11,9 @@
 - **个性化讲解**：自定义讲解结构、数学公式显示与语音解释、可调快捷键。
 - **多模型**：支持本地 Qwen3-VL 4B，也可使用用户自行配置的 OpenAI、DeepSeek、豆包、混元、Claude 等 API；本地用量面板记录本客户端调用。
 
+## 下载与语言
+从 [Releases](https://github.com/guizi450/PointTutor/releases/latest) 下载轻量 Windows 安装包，不包含模型权重和重型 AI 推理环境。安装时可选简体中文或英文；GitHub 默认英文，Gitee 默认中文。安装后在「设置 → 语言 → 保存」中切换，程序将重启并记住选择。仅用自填 API 和 Windows 系统语音即可开始基本对话；可通过开始菜单「可选模型安装」自行准备本地语音和看屏模型。Windows 系统语音需要对应语言包。
+
 ## 快速开始
 
 ### 1. 环境准备
@@ -47,6 +50,9 @@ cd PointTutor
 
 ## 隐私与安全
 本项目不接入作者的运营服务，不包含远程用户统计或账号后台。用户自行选择的模型 API 会在启用时接收提问、相关上下文和所选图片；可能计费。录音转写及语音朗读在本地完成。API 密钥通过当前 Windows 用户的 DPAPI 加密保存。使用截图前请避开密码和敏感窗口；AI 讲解可能有误，需要核对实际界面。
+
+## 构建安装包
+安装 Inno Setup 6.5 或以上版本，运行 `.\installer\build-installers.ps1`，两种默认语言的安装包会生成于 `artifacts/releases`。开源版配置目录独立为 `%LOCALAPPDATA%\PointTutor.OpenSource`，卸载保留用户自行下载的模型和个人设置。
 
 ## 开发
 详见 [项目结构](docs/PROJECT-STRUCTURE.md)。执行 `.\build.ps1 -Tests` 构建回归测试程序，部分测试需要本地模型或图形/语音环境。运行时与构建产物均由本机生成。

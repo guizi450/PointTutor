@@ -79,7 +79,7 @@ class Engine:IDisposable {
             if(!File.Exists(exe))exe=Shared;
             string model=Path.Combine(VisionDirectory,"Qwen3VL-4B-Instruct-Q4_K_M.gguf");
             string proj=Path.Combine(VisionDirectory,"mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf");
-            if(!File.Exists(exe)||!File.Exists(model)||!File.Exists(proj))throw new Exception("本地模型尚未就绪，请检查模型文件。");
+            if(!File.Exists(exe)||!File.Exists(model)||!File.Exists(proj))throw new Exception(Locale.T("本地模型尚未就绪，请检查模型文件。"));
             var listener=new TcpListener(IPAddress.Loopback,0);
             listener.Start(); int port=((IPEndPoint)listener.LocalEndpoint).Port;listener.Stop();
             root="http://127.0.0.1:"+port;token=Guid.NewGuid().ToString("N");
@@ -99,7 +99,7 @@ class Engine:IDisposable {
             ct.ThrowIfCancellationRequested();
             lock(gate){
                 if(worker==null || root!=addr)throw new OperationCanceledException();
-                if(worker.HasExited)throw new Exception("本地模型启动失败，退出码 "+worker.ExitCode+"。请检查显存或切换模型。");
+                if(worker.HasExited)throw new Exception(Locale.T("本地模型启动失败，退出码 ")+worker.ExitCode+Locale.T("。请检查显存或切换模型。"));
             }
             try{
                 using(var reply=await local.GetAsync(addr+"/health",ct).ConfigureAwait(false)){
@@ -111,7 +111,7 @@ class Engine:IDisposable {
             }catch(HttpRequestException){}
             await Task.Delay(160,ct).ConfigureAwait(false);
         }
-        throw new Exception("本地模型加载超时。");
+        throw new Exception(Locale.T("本地模型加载超时。"));
     }
     internal static string Body(Profile p,Material m,string q,string history,ExplanationChoice explanation=null){
         string format=(explanation??new ExplanationChoice()).Instruction;
@@ -121,7 +121,7 @@ class Engine:IDisposable {
         string brief=q.Trim().TrimEnd('。','？','?','！','!');
         bool paraphrase=!m.Coaching&&history.Length>0&&standard&&
             (brief=="讲简单一点"||brief=="再讲简单一点"||brief=="说简单点"||brief=="再说一遍"||
-             brief=="换个说法"||brief=="用大白话说"||brief=="用一句话概括");
+             brief=="换个说法"||brief=="用大白话说"||brief=="用一句话概括"||brief.Equals("explain more simply",StringComparison.OrdinalIgnoreCase)||brief.Equals("say it again",StringComparison.OrdinalIgnoreCase)||brief.Equals("summarize in one sentence",StringComparison.OrdinalIgnoreCase));
         bool images=p.Vision&&m.Jpeg!=null&&!paraphrase;
         if(images&&!m.Coaching)
             q+=standard?@"（仅当指向数学公式时：先用一句简短的口语说出算的是什么，句号结尾。下一行用 \[ ... \] 单独写出所指编号的完整原式。再解释等号左边与右边各项，区分求和与后续计算。）":@"（仅当指向数学公式且需要引用原式时，先用一句口语回答，换行用 \[ ... \] 单独写出所指编号的准确原式；用户指定的讲解结构优先。）";
@@ -141,6 +141,9 @@ class Engine:IDisposable {
             text="学习目标："+brief+"\n"+history;
             if(m.CoachApp.Length>0)text=(images?"本次附图软件：":"开始练习时的软件（仅作参考）：")+m.CoachApp+"\n"+text;
             if(!images)text="本轮未附图。\n"+text;
+        }
+        if(Locale.English) {
+            system+="\nReply in clear, natural English. Use English punctuation and short spoken sentences. Follow the student's chosen explanation style. For coaching preserve the exact bracketed Chinese protocol markers (【下一步】, 【调整】, 【完成】, 【答疑】) and provide the instruction outside the marker in English, one short sentence under 22 words. Do not translate actual on-screen button labels.";
         }
         var req=new Dictionary<string,object>{
             ["model"]=p.Model,["stream"]=true,["messages"]=new object[]{
@@ -169,7 +172,7 @@ class Engine:IDisposable {
         var prefix=p.Claude?"":"{\"role\":\"system\",\"content\":"+js.Serialize(system)+"},";
         var body=header.Substring(0,header.Length-1)+",\"messages\":["+prefix+
             "{\"role\":\"user\",\"content\":["+m.ImagePrefix(p.Claude)+user+"]}]}";
-        if(body.Length>8000000)throw new Exception("图像过大，请缩小截图范围。");
+        if(body.Length>8000000)throw new Exception(Locale.T("图像过大，请缩小截图范围。"));
         return body;
     }
     internal static string Delta(string line,CallRecord record=null){
@@ -182,7 +185,7 @@ class Engine:IDisposable {
             if(kind as string=="content_block_delta"&&d.TryGetValue("delta",out var delta)&&delta is Dictionary<string,object> change&&
                 change.TryGetValue("type",out var type)&&type as string=="text_delta"&&change.TryGetValue("text",out var t))return t as string??"";
         }
-        if(d.ContainsKey("error"))throw new Exception("服务返回错误。请检查模型权限、余额与输入格式。");
+        if(d.ContainsKey("error"))throw new Exception(Locale.T("服务返回错误。请检查模型权限、余额与输入格式。"));
         if(!d.TryGetValue("choices",out object arr)||!(arr is object[] choices)||choices.Length==0)return "";
         var c=(Dictionary<string,object>)choices[0];
         if(!c.TryGetValue("delta",out object block))c.TryGetValue("message",out block);
@@ -191,7 +194,7 @@ class Engine:IDisposable {
     }
     public async Task Ask(Profile p,Material material,string q,string history,Action<string> emit,CancellationToken ct,ExplanationChoice explanation=null){
         string key=p.Key;
-        if(!p.Local && key=="")throw new Exception("请点击「设置」，填写此服务的 API Key。");
+        if(!p.Local && key=="")throw new Exception(Locale.T("请点击「设置」，填写此服务的 API Key。"));
         if(p.Managed)await Warm(p,ct).ConfigureAwait(false);
         var url=p.Managed?root+"/v1/chat/completions":p.Endpoint();
         if(p.Managed)key=token;
@@ -208,8 +211,8 @@ class Engine:IDisposable {
             using(var res=await (transport??(p.Local?local:remote)).SendAsync(request,HttpCompletionOption.ResponseHeadersRead,ct).ConfigureAwait(false)){
                 if(!res.IsSuccessStatusCode){
                     int code=(int)res.StatusCode;
-                    string why=code==401||code==403?"检查密钥和访问权限。":code==429?"触发限流或额度不足。":code==404?"检查模型 ID 和接入点。":"检查模型 ID、图片支持及上下文长度。";
-                    throw new Exception($"服务返回 HTTP {code}，{why}");
+                    string why=code==401||code==403?Locale.T("检查密钥和访问权限。"):code==429?Locale.T("触发限流或额度不足。"):code==404?Locale.T("检查模型 ID 和接入点。"):Locale.T("检查模型 ID、图片支持及上下文长度。");
+                    throw new Exception((Locale.English?$"HTTP {code}: {why}":$"服务返回 HTTP {code}，{why}"));
                 }
                 bool got=false,finished=!p.Claude;
                 using(var stream=await res.Content.ReadAsStreamAsync().ConfigureAwait(false))
@@ -230,8 +233,8 @@ class Engine:IDisposable {
                         if(part.Length>0){got=true;emit(part);}
                     }
                 }
-                if(!finished)throw new Exception("云端响应中断，请重试。");
-                if(!got)throw new Exception("没有收到可朗读的内容，请确认模型支持流式对话。");
+                if(!finished)throw new Exception(Locale.T("云端响应中断，请重试。"));
+                if(!got)throw new Exception(Locale.T("没有收到可朗读的内容，请确认模型支持流式对话。"));
                 record.status="完成";
             }
             }finally{

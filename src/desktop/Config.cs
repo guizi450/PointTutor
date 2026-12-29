@@ -11,7 +11,7 @@ class Profile {
     public bool Vision=true;
     public int Index;
     // Presentation names never enter the API request or the persisted usage log.
-    internal string Alias=>Index==0?"本地 · 轻快":Index==1?"本地 · 进阶":Index==2?"本地 · 自定":"云端 · "+(Index-2).ToString("00");
+    internal string Alias=>Index==0?Locale.T("本地 · 轻快"):Index==1?Locale.T("本地 · 进阶"):Index==2?Locale.T("本地 · 自定"):Locale.T("云端 · ")+(Index-2).ToString("00");
     // Indices 1 and 2 stay reserved for old settings and usage records.
     internal bool Available=>Index!=1&&Index!=2;
     internal bool Claude=>Index==7;
@@ -26,22 +26,23 @@ class Profile {
         set { Secret=string.IsNullOrWhiteSpace(value)?"":Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(value.Trim()),null,DataProtectionScope.CurrentUser)); }
     }
     public Profile(int i,string name,string host,string model){Index=i;Name=name;Base=host;Model=model;}
-    public override string ToString()=>Name;
+    internal string DisplayName=>Locale.T(Name);
+    public override string ToString()=>DisplayName;
     public string Endpoint(){
         if(!Available||Managed)throw new InvalidOperationException();
         var u=new Uri(Base.Trim().TrimEnd('/')+(Claude?"/messages":"/chat/completions"));
-        if(Local && (!(IPAddress.TryParse(u.Host.Trim('[',']'),out var ip) && IPAddress.IsLoopback(ip) || u.Host=="localhost") || (u.Scheme!="http" && u.Scheme!="https")))throw new Exception("本机服务地址只支持 localhost 或 127.0.0.1。");
-        if(!Local && Base!=Config.Defaults()[Index].Base)throw new Exception("云端地址与官方接口不符。");
+        if(Local && (!(IPAddress.TryParse(u.Host.Trim('[',']'),out var ip) && IPAddress.IsLoopback(ip) || u.Host=="localhost") || (u.Scheme!="http" && u.Scheme!="https")))throw new Exception(Locale.T("本机服务地址只支持 localhost 或 127.0.0.1。"));
+        if(!Local && Base!=Config.Defaults()[Index].Base)throw new Exception(Locale.T("云端地址与官方接口不符。"));
         return u.AbsoluteUri;
     }
 }
 class Config {
-    static readonly string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PointTutor");
+    static readonly string dir=Locale.UserDirectory;
     static readonly string path=Path.Combine(dir,"settings.json");
     public int Selected;
     public bool Speak=true,Hover;
     internal System.Windows.Forms.Keys[] Shortcuts=ShortcutKeys.Defaults();
-    public VoiceChoice Tone=new VoiceChoice();
+    public VoiceChoice Tone=new VoiceChoice{speaker=Locale.English?108:103};
     public ExplanationChoice Explanation=new ExplanationChoice();
     public Profile[] List=Defaults();
     public Profile Active=>List[Selected];

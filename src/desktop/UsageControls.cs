@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace PointTutor {
 sealed class MetricCard:Control {
-    static readonly string[] names={"请求次数","输入 Token","输出 Token","总 Token"};
+    static readonly string[] names={Locale.T("请求次数"),Locale.T("输入 Token"),Locale.T("输出 Token"),Locale.T("总 Token")};
     static readonly string[] icons={"\uE9D2","\uE896","\uE898","\uE945"};
     readonly int index;
     long[] series;
@@ -48,8 +48,8 @@ sealed class MetricCard:Control {
     }
 }
 sealed class UsageGrid:ListSurface {
-    static readonly string[] summary={"服务通道","使用方案","请求","输入","输出","合计","未返回"};
-    static readonly string[] individual={"日期与时间","通道与方案","状态","输入","输出","合计","耗时 ms"};
+    static readonly string[] summary={Locale.T("服务通道"),Locale.T("使用方案"),Locale.T("请求"),Locale.T("输入"),Locale.T("输出"),Locale.T("合计"),Locale.T("未返回")};
+    static readonly string[] individual={Locale.T("日期与时间"),Locale.T("通道与方案"),Locale.T("状态"),Locale.T("输入"),Locale.T("输出"),Locale.T("合计"),Locale.T("耗时 ms")};
     static readonly int[] summaryWidths={145,188,57,91,87,95,74};
     static readonly int[] recordWidths={160,168,62,88,83,88,88};
     readonly ToolTip tip=new ToolTip{InitialDelay=350,AutoPopDelay=12000};
@@ -58,7 +58,7 @@ sealed class UsageGrid:ListSurface {
     protected override int Count=>Items.Count;
     bool detail;
     internal UsageGrid(){
-        row=36;head=41;inset=8;Font=Pane.Face(9.5f);AccessibleName="用量记录";AccessibleRole=AccessibleRole.Table;
+        row=36;head=41;inset=8;Font=Pane.Face(9.5f);AccessibleName=Locale.T("用量记录");AccessibleRole=AccessibleRole.Table;
     }
     internal void Reset(bool perCall,bool keepPosition){
         Items.Clear();hints.Clear();detail=perCall;selected=hover=-1;tip.RemoveAll();
@@ -69,7 +69,7 @@ sealed class UsageGrid:ListSurface {
         string[] headings=detail?individual:summary;
         hints.Add(info+"\n"+string.Join("   ",Enumerable.Range(2,cells.Length-2).Select(i=>headings[i]+" "+cells[i])));
     }
-    internal void RefreshRows(){ScrollTo(top);AccessibleDescription=Count+" 条记录";}
+    internal void RefreshRows(){ScrollTo(top);AccessibleDescription=Count+Locale.T(" 条记录");}
     protected override void OnHoverChanged(){tip.SetToolTip(this,hover<0?null:hints[hover]);}
     protected override void Dispose(bool disposing){if(disposing)tip.Dispose();base.Dispose(disposing);}
     protected override void OnPaint(PaintEventArgs e){
@@ -84,7 +84,7 @@ sealed class UsageGrid:ListSurface {
         using(var f=Typefaces.Medium(9))Cells(g,detail?individual:summary,f,0,Unit(head)-2,true);
         if(Count==0){
             Night.Glyph(g,"\uE9D2",new Rectangle(0,Height/2-Unit(18),Width,Unit(40)),20,Surface.Signal);
-            Surface.Label(g,"所选范围内暂无请求",Font,new Rectangle(0,Height/2+Unit(26),Width,Unit(28)),Night.Dim,TextFormatFlags.HorizontalCenter);
+            Surface.Label(g,Locale.T("所选范围内暂无请求"),Font,new Rectangle(0,Height/2+Unit(26),Width,Unit(28)),Night.Dim,TextFormatFlags.HorizontalCenter);
         }
         for(int i=top;i<Math.Min(Count,top+Page);i++){
             int y=Unit(head)+(i-top)*RowHeight;
@@ -103,7 +103,7 @@ sealed class UsageGrid:ListSurface {
             bool numeric=col>=3||(!detail&&col==2);
             int w=(int)Math.Round(widths[col]*(Width-Unit(30))/(float)total);
             var color=heading?Surface.Muted:col==5?Surface.Graphite:Night.Ink;
-            if(detail&&col==2&&!heading)color=data[col]=="完成"?Night.Green:data[col]=="失败"?Surface.Warning:Surface.Slate;
+            if(detail&&col==2&&!heading)color=data[col]==Locale.T("完成")?Night.Green:data[col]==Locale.T("失败")?Surface.Warning:Surface.Slate;
             Surface.Label(g,data[col]??"—",font,new Rectangle(x,y,w-Unit(9),height),color,numeric?TextFormatFlags.Right:TextFormatFlags.Left);
             x+=w;
         }

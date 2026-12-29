@@ -22,15 +22,19 @@ class ExplanationChoice {
         "先给出目标，再按实际操作顺序讲关键步骤及注意事项。优先给出可执行的做法，不展开无关理论。",
         ""
     };
-    internal static ExplanationPreset[] Defaults()=>Names.Select((n,i)=>new ExplanationPreset{name=n,prompt=Prompts[i],original=i}).ToArray();
+    internal static ExplanationPreset[] Defaults()=>Names.Select((n,i)=>new ExplanationPreset{name=Locale.T(n),prompt=Locale.T(Prompts[i]),original=i}).ToArray();
     static string Clip(string text,int max){text=(text??"").Trim();return text.Length>max?text.Substring(0,max):text;}
     internal ExplanationChoice Normalized(){
         string legacy=Clip(custom,1200);
         var entries=presets?.Where(p=>p!=null).Take(80).Select((p,i)=>new ExplanationPreset{
-            name=Clip(p.name,40).Length>0?Clip(p.name,40):"结构 "+(i+1),
+            name=Clip(p.name,40).Length>0?Clip(p.name,40):Locale.T("结构 ")+(i+1),
             prompt=Clip(p.prompt,1200),original=p.original>=0&&p.original<Names.Length?p.original:-1
         }).ToArray();
         bool migration=entries==null||entries.Length==0;
+        if(!migration)foreach(var entry in entries)if(entry.original>=0){
+            entry.name=Locale.Builtin(entry.name,Names[entry.original]);
+            entry.prompt=Locale.Builtin(entry.prompt,Prompts[entry.original]);
+        }
         if(migration){entries=Defaults();entries[4].prompt=legacy;}
         int selected=mode>=0&&mode<entries.Length?mode:0;
         if(migration&&selected==4&&legacy.Length==0)selected=0;
@@ -40,8 +44,8 @@ class ExplanationChoice {
     internal string ShortName {
         get{
             var c=Normalized();string n=c.presets[c.mode].name;
-            int original=c.presets[c.mode].original; if(original>=0&&n==Names[original])return ShortNames[original];
-            return n.Length>6?n.Substring(0,6)+"…":n;
+            int original=c.presets[c.mode].original; if(original>=0&&n==Locale.T(Names[original]))return Locale.T(ShortNames[original]);
+            return n.Length>(Locale.English?14:6)?n.Substring(0,Locale.English?14:6)+"…":n;
         }
     }
     internal string Instruction {get{var c=Normalized();return c.presets[c.mode].prompt;}}
@@ -54,26 +58,26 @@ class StructurePanel:Sheet {
     readonly List<ExplanationPreset> drafts;
     int current=-1;
     bool updating;
-    public StructurePanel(ExplanationChoice choice):base(542,532,"讲解结构"){
+    public StructurePanel(ExplanationChoice choice):base(542,532,Locale.T("讲解结构")){
         SuspendLayout();
         choice=(choice??new ExplanationChoice()).Normalized();
         drafts=choice.presets.Select(p=>p.Copy()).ToList();
-        Modes=Put(new ChoiceBox{AccessibleName="讲解预设",Glyph="\uE8FD"},24,77,299,40);
-        AddPreset=ActionButton("新建",332,77,90,40,Add,false,"\uE710");
-        DeletePreset=ActionButton("删除",430,77,88,40,Delete,false,"\uE74D");
+        Modes=Put(new ChoiceBox{AccessibleName=Locale.T("讲解预设"),Glyph="\uE8FD"},24,77,299,40);
+        AddPreset=ActionButton(Locale.T("新建"),332,77,90,40,Add,false,"\uE710");
+        DeletePreset=ActionButton(Locale.T("删除"),430,77,88,40,Delete,false,"\uE74D");
         DeletePreset.ForeColor=Surface.Warning;
-        Caption("预设名称",26,140,404,23,10,true);
-        NameEdit=Field("预设名称","",25,171,492);NameEdit.MaxLength=40;
-        Caption("讲解要求",26,230,261,23,10,true);
+        Caption(Locale.T("预设名称"),26,140,404,23,10,true);
+        NameEdit=Field(Locale.T("预设名称"),"",25,171,492);NameEdit.MaxLength=40;
+        Caption(Locale.T("讲解要求"),26,230,261,23,10,true);
         var count=Caption("",385,230,129,23,9,false,Sub);count.TextAlign=ContentAlignment.MiddleRight;
-        Custom=Field("讲解要求","",25,262,492,145,true);Custom.MaxLength=1200;
+        Custom=Field(Locale.T("讲解要求"),"",25,262,492,145,true);Custom.MaxLength=1200;
         Custom.TextChanged+=(s,e)=>count.Text=Custom.Text.Length+" / 1200";
-        Caption("可指定顺序、字数或语气。留空时由助手自行组织讲解。",26,414,490,25,9,false,Sub);
-        ResetPreset=ActionButton("恢复默认",24,465,118,43,Reset,false,"\uE72C");
-        ActionButton("取消",290,465,87,43,()=>DialogResult=DialogResult.Cancel).Quiet=true;
-        Apply=ActionButton("保存并使用",383,465,135,43,()=>{
+        Caption(Locale.T("可指定顺序、字数或语气。留空时由助手自行组织讲解。"),26,414,490,25,9,false,Sub);
+        ResetPreset=ActionButton(Locale.T("恢复默认"),24,465,118,43,Reset,false,"\uE72C");
+        ActionButton(Locale.T("取消"),290,465,87,43,()=>DialogResult=DialogResult.Cancel).Quiet=true;
+        Apply=ActionButton(Locale.T("保存并使用"),383,465,135,43,()=>{
             CaptureDraft();
-            if(drafts.Any(p=>string.IsNullOrWhiteSpace(p.name))){MessageBox.Show(this,"请为每个预设填写名称。");return;}
+            if(drafts.Any(p=>string.IsNullOrWhiteSpace(p.name))){MessageBox.Show(this,Locale.T("请为每个预设填写名称。"));return;}
             Result=new ExplanationChoice{mode=current,presets=drafts.ToArray()}.Normalized();
             DialogResult=DialogResult.OK;
         },true);
@@ -82,7 +86,7 @@ class StructurePanel:Sheet {
             if(updating||current<0)return;
             drafts[current].name=NameEdit.Text;
             updating=true;
-            Modes.Items[current]=string.IsNullOrWhiteSpace(NameEdit.Text)?"（未命名）":NameEdit.Text;
+            Modes.Items[current]=string.IsNullOrWhiteSpace(NameEdit.Text)?Locale.T("（未命名）"):NameEdit.Text;
             Modes.Text=Modes.Items[current];Modes.Invalidate();
             updating=false;
         };
@@ -105,22 +109,22 @@ class StructurePanel:Sheet {
     void RefreshList(int index){
         updating=true;
         Modes.Items.Clear();
-        foreach(var p in drafts)Modes.Items.Add(string.IsNullOrWhiteSpace(p.name)?"（未命名）":p.name);
+        foreach(var p in drafts)Modes.Items.Add(string.IsNullOrWhiteSpace(p.name)?Locale.T("（未命名）"):p.name);
         Modes.SelectedIndex=index;
         updating=false;
         Select(index);
     }
     void Add(){
         CaptureDraft();
-        if(drafts.Count>=80){MessageBox.Show(this,"最多保存 80 个预设。");return;}
-        drafts.Add(new ExplanationPreset{name="我的结构 "+(drafts.Count+1)});
+        if(drafts.Count>=80){MessageBox.Show(this,Locale.T("最多保存 80 个预设。"));return;}
+        drafts.Add(new ExplanationPreset{name=Locale.T("我的结构 ")+(drafts.Count+1)});
         RefreshList(drafts.Count-1);
         NameEdit.Focus();NameEdit.SelectAll();
     }
     void Delete(){
         if(drafts.Count<=1)return;
         CaptureDraft();
-        if(MessageBox.Show(this,"删除预设「"+drafts[current].name+"」？","删除讲解结构",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
+        if(MessageBox.Show(this,Locale.T("删除预设「")+drafts[current].name+"」？",Locale.T("删除讲解结构"),MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
         drafts.RemoveAt(current);
         RefreshList(Math.Min(current,drafts.Count-1));
     }

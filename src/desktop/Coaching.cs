@@ -29,7 +29,7 @@ static partial class Reading {
             using(var p=Process.GetProcessById(pid)){
                 var name=p.ProcessName;
                 switch(name.ToLowerInvariant()){
-                    case "explorer":return "文件资源管理器";
+                    case "explorer":return Locale.T("文件资源管理器");
                     case "chrome":return "Google Chrome";
                     case "msedge":return "Microsoft Edge";
                     case "code":return "Visual Studio Code";
@@ -38,16 +38,16 @@ static partial class Reading {
                     case "afterfx":return "After Effects";
                     case "blender":return "Blender";
                     case "photoshop":return "Photoshop";
-                    case "wps":return "WPS 文字";
-                    case "et":return "WPS 表格";
-                    case "wpp":return "WPS 演示";
+                    case "wps":return Locale.T("WPS 文字");
+                    case "et":return Locale.T("WPS 表格");
+                    case "wpp":return Locale.T("WPS 演示");
                     case "winword":return "Word";
                     case "powerpnt":return "PowerPoint";
                     default:return Cut(name,48);
                 }
             }
         }
-        catch{return "当前窗口";}
+        catch{return Locale.T("当前窗口");}
     }
     internal static bool ClientArea(IntPtr h,out Rectangle area){
         area=Rectangle.Empty;
@@ -96,10 +96,10 @@ sealed class LessonRegion {
     }
     Point Sample(int i)=>new Point(Area.Left+Area.Width*(1+4*(i%3))/10,Area.Top+Area.Height*(1+4*(i/3))/10);
     void Check(){
-        if(!SystemInformation.VirtualScreen.Contains(Area))throw new LookFailed("屏幕布局已变，请重新框选。");
+        if(!SystemInformation.VirtualScreen.Contains(Area))throw new LookFailed(Locale.T("屏幕布局已变，请重新框选。"));
         for(int i=0;i<owners.Length;i++)
             if(owners[i]!=Reading.ProcessAt(Sample(i)))
-                throw new LookFailed("选区被遮挡或换了软件，请移开遮挡或重新框选。");
+                throw new LookFailed(Locale.T("选区被遮挡或换了软件，请移开遮挡或重新框选。"));
     }
     bool PasswordFocused(){
         try{
@@ -113,7 +113,7 @@ sealed class LessonRegion {
         var jpeg=selected;selected=null;
         var guard=Task.Run(()=>PasswordFocused(),ct);
         if(await Task.WhenAny(guard,Task.Delay(500,ct))==guard&&await guard)
-            throw new LookFailed("框内正在输入密码，请移开焦点或重新框选。");
+            throw new LookFailed(Locale.T("框内正在输入密码，请移开焦点或重新框选。"));
         ct.ThrowIfCancellationRequested();
         if(jpeg==null){
             Check();
@@ -130,7 +130,7 @@ sealed class LessonRegion {
         await Task.Delay(130,ct);
         Rectangle area;
         Bitmap image;
-        using(var picker=new RegionPicker("拖动框选陪练区域    ·    松开"+(local?"在本机分析":"发送选区到云端")+"    ·    Esc 取消"))
+        using(var picker=new RegionPicker(Locale.T("拖动框选陪练区域    ·    松开")+(local?Locale.T("在本机分析"):Locale.T("发送选区到云端"))+Locale.T("    ·    Esc 取消")))
         using(ct.Register(()=>picker.Close())){
             if(picker.ShowDialog()!=DialogResult.OK)return null;
             area=picker.ScreenArea;
@@ -206,7 +206,7 @@ sealed class CoachSession:IDisposable {
             bar.Location=new Point(x,work.Top+16);
     }
     internal Task Run(){
-        bar.Info.Text="正在查看选区，稍后讲第一步…";
+        bar.Info.Text=Locale.T("正在查看选区，稍后讲第一步…");
         bar.Show();
         Execute(LessonAction.Next);
         return closed.Task;
@@ -226,13 +226,13 @@ sealed class CoachSession:IDisposable {
     }
     public void Dispose(){Cancel();bar.Dispose();}
     void Status(string message,bool activeMic=false){
-        var label=Lesson.Finished?"完成 "+Lesson.Confirmed+" 步":"第 "+Math.Max(1,Lesson.Active?Lesson.Count:Lesson.Confirmed+1)+" 步";
-        bar.Header.Text=(app==""?"实时陪练":app)+"   /   "+label;
+        var label=Lesson.Finished?Locale.T("完成 ")+Lesson.Confirmed+Locale.T(" 步"):Locale.T("第 ")+Math.Max(1,Lesson.Active?Lesson.Count:Lesson.Confirmed+1)+Locale.T(" 步");
+        bar.Header.Text=(app==""?Locale.T("实时陪练"):app)+"   /   "+label;
         bar.Status.Text=message;
         bar.Status.ForeColor=activeMic?Night.Green:Night.Dim;
-        bar.Pause.Text=paused?"继续":"暂停";
-        bar.Ask.Text=asking?"说完":"提问";
-        bar.Next.Text=Lesson.Finished?"结束":Lesson.Active?"做好了":busy?"准备中":"重试";
+        bar.Pause.Text=paused?Locale.T("继续"):Locale.T("暂停");
+        bar.Ask.Text=asking?Locale.T("说完"):Locale.T("提问");
+        bar.Next.Text=Lesson.Finished?Locale.T("结束"):Lesson.Active?Locale.T("做好了"):busy?Locale.T("准备中"):Locale.T("重试");
         bool idle=!busy&&!paused;
         bar.Ask.Enabled=audio!=null&&(asking||idle&&Lesson.Active);
         bar.Next.Enabled=idle;
@@ -250,7 +250,7 @@ sealed class CoachSession:IDisposable {
             using(notes=new LessonNotes(Lesson.Notes()))notes.ShowDialog(bar);
         }finally{
             notes=null;modal=false;
-            if(!ended&&resume)Status("点「做好了」重新查看选区");
+            if(!ended&&resume)Status(Locale.T("点「做好了」重新查看选区"));
         }
     }
     internal void Interrupt(){
@@ -264,9 +264,9 @@ sealed class CoachSession:IDisposable {
         if(action==LessonAction.Pause){
             if(Lesson.Finished)return;
             Reset();paused=!paused;
-            if(paused)Status("已暂停 · 麦克风已关闭");
+            if(paused)Status(Locale.T("已暂停 · 麦克风已关闭"));
             else if(Lesson.Active)Execute(LessonAction.Replay);
-            else Status("已恢复，点「重试」继续");
+            else Status(Locale.T("已恢复，点「重试」继续"));
             return;
         }
         if(busy||paused)return;
@@ -285,10 +285,10 @@ sealed class CoachSession:IDisposable {
                 if(ended||ct.IsCancellationRequested)return;
                 busy=asking=false;
                 audio?.Cancel();
-                string why=ex is LookFailed?ex.Message:ex is OperationCanceledException?"本次响应超时。":
-                    ex is InvalidOperationException?"没有收到清晰的单步指导。":"请检查连接和模型是否支持图片。";
-                bar.Info.Text=why+(Lesson.Active?" 本步保留，可重讲或重新框选。":" 点「重试」或重新框选。");
-                Status("未推进 · 进度已保留");
+                string why=ex is LookFailed?ex.Message:ex is OperationCanceledException?Locale.T("本次响应超时。"):
+                    ex is InvalidOperationException?Locale.T("没有收到清晰的单步指导。"):Locale.T("请检查连接和模型是否支持图片。");
+                bar.Info.Text=why+(Lesson.Active?Locale.T(" 本步保留，可重讲或重新框选。"):Locale.T(" 点「重试」或重新框选。"));
+                Status(Locale.T("未推进 · 进度已保留"));
                 bar.Fold(false);
             }finally{
                 if(operation==scope)operation=null;
@@ -297,7 +297,7 @@ sealed class CoachSession:IDisposable {
     }
     async Task<string> Request(string question,bool reselect,CancellationToken ct){
         busy=true;
-        Status(question==""?"正在核对选区…":"正在回答，不会跳步…");
+        Status(question==""?Locale.T("正在核对选区…"):Locale.T("正在回答，不会跳步…"));
         var material=new Material{Coaching=true,CoachApp=app};
         if(question==""){
             bool hide=reselect||!region.HasSelection;
@@ -307,14 +307,14 @@ sealed class CoachSession:IDisposable {
                     var next=await LessonRegion.Pick(profile.Local,ct);
                     ct.ThrowIfCancellationRequested();
                     if(next==null){
-                        busy=false;Status("已取消 · 保留原选区");return "";
+                        busy=false;Status(Locale.T("已取消 · 保留原选区"));return "";
                     }
                     region=next;reference=null;PlaceBar();
                 }else if(hide)await Task.Delay(110,ct);
                 material=await region.Frame(ct);
             }finally{if(!ended&&hide)bar.Show();}
             ct.ThrowIfCancellationRequested();
-            Status("正在分析选区 · 只讲一步");
+            Status(Locale.T("正在分析选区 · 只讲一步"));
         }
         string target=Lesson.Goal;
         if(reference==null)reference=profile.Managed?await Task.Run(()=>CoachReference.For(app,target),ct):"";
@@ -332,7 +332,7 @@ sealed class CoachSession:IDisposable {
     async Task Speak(string words,CancellationToken ct){
         last=words;
         bar.Info.Text=words;
-        Status(audio!=null?"正在讲解 · 可随时提问":"请按步骤操作");
+        Status(audio!=null?Locale.T("正在讲解 · 可随时提问"):Locale.T("请按步骤操作"));
         if(audio==null)return;
         audio.Speak(words);
         var watch=Stopwatch.StartNew();
@@ -357,7 +357,7 @@ sealed class CoachSession:IDisposable {
             case LessonAction.Ask:
                 if(audio==null)return;
                 busy=asking=true;
-                Status("请说问题 · 正在收音",true);
+                Status(Locale.T("请说问题 · 正在收音"),true);
                 string words;
                 try{
                     await Task.Delay(180,ct);
@@ -365,7 +365,7 @@ sealed class CoachSession:IDisposable {
                 }catch(Exception) when(!ct.IsCancellationRequested){words="";}
                 ct.ThrowIfCancellationRequested();
                 asking=busy=false;
-                if(words.Length==0){Status("没听清，请再点「提问」");return;}
+                if(words.Length==0){Status(Locale.T("没听清，请再点「提问」"));return;}
                 speech=await Request(words,false,ct);break;
             default:return;
         }
@@ -373,7 +373,7 @@ sealed class CoachSession:IDisposable {
         if(speech=="")return;
         await Speak(speech,ct);
         ct.ThrowIfCancellationRequested();
-        Status(Lesson.Finished?"目标已完成 · 可查看记录":Lesson.Adjusting?"仍在这一步 · 调整后点「做好了」":"点「做好了」重新查看选区");
+        Status(Lesson.Finished?Locale.T("目标已完成 · 可查看记录"):Lesson.Adjusting?Locale.T("仍在这一步 · 调整后点「做好了」"):Locale.T("点「做好了」重新查看选区"));
     }
 }
 
@@ -387,7 +387,7 @@ partial class Desk {
         var profile=cfg.Active;
         if(!profile.Local&&profile.Key==""){Configure();return;}
         if(!profile.Vision){
-            MessageBox.Show(this,"陪练需要看选区截图。请在偏好设置中开启「包含局部截图」，并选择支持图片的模型。","实时陪练");
+            MessageBox.Show(this,Locale.T("陪练需要看选区截图。请在偏好设置中开启「包含局部截图」，并选择支持图片的模型。"),Locale.T("实时陪练"));
             return;
         }
         var token=Begin();
@@ -415,7 +415,7 @@ partial class Desk {
             if(!shutting)voice?.Forget();
             dialog=false;
             if(!shutting){
-                busy=false;state.Text="等待提问";
+                busy=false;state.Text=Locale.T("等待提问");
                 if(!Visible)Show();
             }
         }

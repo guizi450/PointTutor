@@ -31,7 +31,7 @@ class CallRecord {
     }
 }
 class UsageBook {
-    static readonly string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PointTutor");
+    static readonly string dir=Locale.UserDirectory;
     readonly string path;
     readonly object gate=new object();
     readonly List<CallRecord> rows=new List<CallRecord>();
@@ -74,24 +74,24 @@ class UsagePanel:Sheet {
     readonly Timer timer=new Timer{Interval=1500};
     int count=-1;
     static string Number(long? n)=>n.HasValue?n.Value.ToString("N0"):"—";
-    public UsagePanel(UsageBook source,bool local):base(820,572,"用量统计"){
+    public UsagePanel(UsageBook source,bool local):base(820,572,Locale.T("用量统计")){
         SuspendLayout();book=source;
         var minimize=ActionButton("−",726,19,32,32,()=>WindowState=FormWindowState.Minimized);
-        minimize.TabStop=false;minimize.Font=Face(13);minimize.ForeColor=Night.Dim;minimize.AccessibleName="最小化";
-        mode=Put(new ChoiceBox{Glyph="\uE753",AccessibleName="服务类型"},403,16,156,38);
-        mode.Items.AddRange(new[]{"云端 API","本地模型"});mode.SelectedIndex=local?1:0;
-        period=Put(new ChoiceBox{Glyph="\uE787",AccessibleName="统计时段"},569,16,144,38);
-        period.Items.AddRange(new[]{"今天","本月","全部时间"});period.SelectedIndex=0;
+        minimize.TabStop=false;minimize.Font=Face(13);minimize.ForeColor=Night.Dim;minimize.AccessibleName=Locale.T("最小化");
+        mode=Put(new ChoiceBox{Glyph="\uE753",AccessibleName=Locale.T("服务类型")},403,16,156,38);
+        mode.Items.AddRange(new[]{Locale.T("云端 API"),Locale.T("本地模型")});mode.SelectedIndex=local?1:0;
+        period=Put(new ChoiceBox{Glyph="\uE787",AccessibleName=Locale.T("统计时段")},569,16,144,38);
+        period.Items.AddRange(new[]{Locale.T("今天"),Locale.T("本月"),Locale.T("全部时间")});period.SelectedIndex=0;
         for(int i=0;i<4;i++){
             stats[i]=Put(new MetricCard(i),23+i*196,74,186,106);
             meta[i]=Caption("",39+i*119,190,103,38,9.5f,false,Night.Ink);
         }
         warning=Caption("",516,190,146,38,9,false,Surface.Warning);
-        view=ActionButton("逐次记录",663,191,134,36,()=>{detail=!detail;Render();},false,"\uE8FD");
+        view=ActionButton(Locale.T("逐次记录"),663,191,134,36,()=>{detail=!detail;Render();},false,"\uE8FD");
         view.ForeColor=Surface.Graphite;
         list=Put(new UsageGrid(),23,237,774,266);
-        Caption("仅统计本助手的请求。用量以接口回传为准，未返回的部分显示为「—」，不计入合计。",24,514,775,21,8.8f,false,Sub);
-        Caption("不含账户余额或其他应用的调用，实际费用以服务商账单为准。",24,536,775,21,8.8f,false,Sub);
+        Caption(Locale.T("仅统计本助手的请求。用量以接口回传为准，未返回的部分显示为「—」，不计入合计。"),24,514,775,21,8.8f,false,Sub);
+        Caption(Locale.T("不含账户余额或其他应用的调用，实际费用以服务商账单为准。"),24,536,775,21,8.8f,false,Sub);
         mode.SelectedIndexChanged+=(s,e)=>Render();period.SelectedIndexChanged+=(s,e)=>Render();
         timer.Tick+=(s,e)=>{if(WindowState!=FormWindowState.Minimized&&Rows().Length!=count)Render(true);};
         VisibleChanged+=(s,e)=>timer.Enabled=Visible;
@@ -127,28 +127,28 @@ class UsagePanel:Sheet {
         }
         for(int i=0;i<4;i++){
             stats[i].UpdateData(values[i],bins[i]);
-            tip.SetToolTip(stats[i],stats[i].AccessibleName+"  "+values[i]+(bins[i].Max()>0?"\n从首条到末条请求，按时间等分为 20 段统计。":""));
+            tip.SetToolTip(stats[i],stats[i].AccessibleName+"  "+values[i]+(bins[i].Max()>0?Locale.T("\n从首条到末条请求，按时间等分为 20 段统计。"):""));
         }
-        view.Text=detail?"按通道汇总":"逐次记录";view.IconText=detail?"\uE9D2":"\uE8FD";
-        meta[0].Text="完成  "+Number(rows.Count(r=>r.status=="完成"));
-        meta[1].Text="失败  "+Number(rows.Count(r=>r.status=="失败"));
-        meta[2].Text="中断  "+Number(rows.Count(r=>r.status=="中断"));
-        meta[3].Text="未返回总量  "+Number(rows.Count(r=>!r.total.HasValue));
-        warning.Text=book.SaveFailed?"用量文件读写失败":"";
+        view.Text=detail?Locale.T("按通道汇总"):Locale.T("逐次记录");view.IconText=detail?"\uE9D2":"\uE8FD";
+        meta[0].Text=Locale.T("完成  ")+Number(rows.Count(r=>r.status=="完成"));
+        meta[1].Text=Locale.T("失败  ")+Number(rows.Count(r=>r.status=="失败"));
+        meta[2].Text=Locale.T("中断  ")+Number(rows.Count(r=>r.status=="中断"));
+        meta[3].Text=Locale.T("未返回总量  ")+Number(rows.Count(r=>!r.total.HasValue));
+        warning.Text=book.SaveFailed?Locale.T("用量文件读写失败"):"";
         list.Reset(detail,keepPosition);
         // Number variants in first-use order across all periods. Never display a raw fallback.
         var services=Config.Defaults().ToDictionary(p=>p.Name,p=>p.Alias);
         var variants=new Dictionary<string,Dictionary<string,int>>();
         foreach(var r in book.Get(mode.SelectedIndex==1,2).Reverse()){
-            if(!services.ContainsKey(r.provider))services[r.provider]="历史 · "+(services.Count-6).ToString("00");
+            if(!services.ContainsKey(r.provider))services[r.provider]=Locale.T("历史 · ")+(services.Count-6).ToString("00");
             if(!variants.TryGetValue(r.provider,out var ids))variants[r.provider]=ids=new Dictionary<string,int>();
             if(!ids.ContainsKey(r.model??""))ids[r.model??""]=ids.Count+1;
         }
-        string Plan(string provider,string model)=>"方案 "+variants[provider][model??""].ToString("00");
+        string Plan(string provider,string model)=>Locale.T("方案 ")+variants[provider][model??""].ToString("00");
         if(detail){
             foreach(var r in rows){
                 string caption=services[r.provider]+"  /  "+Plan(r.provider,r.model);
-                list.Add(new[]{r.day+" "+r.time,caption,r.status,Number(r.input),Number(r.output),Number(r.total),Number(r.ms)},caption);
+                list.Add(new[]{r.day+" "+r.time,caption,Locale.T(r.status),Number(r.input),Number(r.output),Number(r.total),Number(r.ms)},caption);
             }
         }else{
             foreach(var group in rows.GroupBy(r=>new{r.provider,r.model})){

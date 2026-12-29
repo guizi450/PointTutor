@@ -19,7 +19,7 @@ sealed class RegionPicker : Form {
     internal Rectangle ScreenArea=>new Rectangle(Left+selection.X,Top+selection.Y,selection.Width,selection.Height);
     internal RegionPicker(string instruction=null,bool window=false){
         pickWindow=window;
-        hint=instruction??"拖动框选，松开语音提问    ·    Shift 松开打字    ·    Esc 或右键取消";
+        hint=instruction??Locale.T("拖动框选，松开语音提问    ·    Shift 松开打字    ·    Esc 或右键取消");
         FormBorderStyle=FormBorderStyle.None;
         StartPosition=FormStartPosition.Manual;
         AutoScaleMode=AutoScaleMode.None;
@@ -100,7 +100,7 @@ static partial class Reading {
     internal static async Task<Material> Region(Bitmap crop,bool vision){
         using(crop){
             var data=ImageBytes(crop,1600);
-            var material=await Picture("屏幕框选",data,vision);
+            var material=await Picture(Locale.T("屏幕框选"),data,vision);
             material.PreviewImage=data;
             material.TargetHint="学生框选了整个区域。结合区域内的图文和公式回答，优先说明整体含义与各部分的关系。";
             return material;
@@ -129,15 +129,15 @@ partial class Desk {
         }
         if(!textMode){Start(true,true,region:crop);return;}
         var ct=Begin();
-        state.Text="正在读取框选内容";
+        state.Text=Locale.T("正在读取框选内容");
         bool vision=cfg.Active.Vision;
         try{
             var material=await Task.Run(()=>Reading.Region(crop,vision));
             if(ct.IsCancellationRequested)return;
             SetTarget(material);
             busy=false;
-            state.Text="等你提问";
-            answer.Text="已框选。输入问题，或点击「语音提问」。";
+            state.Text=Locale.T("等你提问");
+            answer.Text=Locale.T("已框选。输入问题，或点击「语音提问」。");
             WindowState=FormWindowState.Normal;
             Activate();
             question.Clear();

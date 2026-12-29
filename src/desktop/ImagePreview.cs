@@ -19,22 +19,22 @@ sealed class ImagePreview:Form{
     }
     internal ImagePreview(Material material){
         original=Decode(material.PreviewImage??material.Jpeg);
-        if(original==null)throw new InvalidOperationException("没有图片");
+        if(original==null)throw new InvalidOperationException(Locale.T("没有图片"));
         located=material.PreviewImage!=null&&material.Jpeg!=null&&!string.IsNullOrWhiteSpace(material.TargetHint)&&material.ImageMime=="image/png"?Decode(material.Jpeg):null;
         Icon=Brand.Icon;HandleCreated+=(s,e)=>Night.Title(this);ForeColor=Night.Ink;
-        Text="原图预览 · "+material.Scope;Font=Pane.Face(10);
+        Text=Locale.T("原图预览 · ")+material.Scope;Font=Pane.Face(10);
         StartPosition=FormStartPosition.CenterParent;MinimumSize=new Size(624,360);
         Width=Math.Max(700,Math.Min(1250,original.Width+85));Height=Math.Max(450,Math.Min(900,original.Height+110));
         var toolbar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=58,Padding=new Padding(12,9,12,9),WrapContents=false,BackColor=Night.Card};
         Button Add(string name,int width,Action action){var b=new SoftButton{Text=name,Width=width,Height=34,Font=Typefaces.Medium(9.5f),ForeColor=Night.Ink};b.Click+=(s,e)=>action();toolbar.Controls.Add(b);return b;}
-        Add("缩小 −",80,()=>Zoom(scale/1.25));
+        Add(Locale.T("缩小 −"),80,()=>Zoom(scale/1.25));
         toolbar.Controls.Add(scaleLabel);
-        Add("放大 +",80,()=>Zoom(scale*1.25));
+        Add(Locale.T("放大 +"),80,()=>Zoom(scale*1.25));
         Add("100%",76,()=>Zoom(1));
-        Add("适应窗口",100,Fit);
-        toggle=Add("显示定位",108,()=>{
+        Add(Locale.T("适应窗口"),100,Fit);
+        toggle=Add(Locale.T("显示定位"),108,()=>{
             marked=!marked;picture.Image=marked?located:original;
-            toggle.Text=marked?"隐藏定位":"显示定位";Zoom(scale);
+            toggle.Text=marked?Locale.T("隐藏定位"):Locale.T("显示定位");Zoom(scale);
         });toggle.Enabled=located!=null;
         viewport.Controls.Add(picture);Controls.Add(viewport);Controls.Add(toolbar);
         picture.Image=original;picture.Cursor=Cursors.SizeAll;

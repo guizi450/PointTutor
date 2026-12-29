@@ -46,7 +46,7 @@ static partial class Reading {
             var decoder=await BitmapDecoder.CreateAsync(stream);
             using(var bitmap=await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied)){
                 var engine=OcrEngine.TryCreateFromUserProfileLanguages();
-                if(engine==null)throw new Exception("系统没有可用的文字识别语言包。");
+                if(engine==null)throw new Exception(Locale.T("系统没有可用的文字识别语言包。"));
                 var result=await engine.RecognizeAsync(bitmap);
                 return string.Join("\n",result.Lines.Select(l=>l.Text));
             }
@@ -77,8 +77,8 @@ static partial class Reading {
     static async Task<Material> Picture(string title,byte[] data,bool vision){
         if(vision)return new Material {Scope=title,Jpeg=data};
         string t=await Ocr(data);
-        if(string.IsNullOrWhiteSpace(t))throw new Exception("没有识别到文字。请在设置里启用图片输入。");
-        return new Material {Scope=title+" · 仅 OCR 文字",Text=Cut(t,3500)};
+        if(string.IsNullOrWhiteSpace(t))throw new Exception(Locale.T("没有识别到文字。请在设置里启用图片输入。"));
+        return new Material {Scope=title+Locale.T(" · 仅 OCR 文字"),Text=Cut(t,3500)};
     }
     static async Task<Material> Pdf(string path,bool vision){
         var name=Path.GetFileName(path);
@@ -94,7 +94,7 @@ static partial class Reading {
                     if(!pr.WaitForExit(3200))pr.Kill();
                     else if(pr.ExitCode==0){
                         string s=(await t).Trim();
-                        if(s.Length>10)return Excerpt(name+" · 最多前 5 页",s);
+                        if(s.Length>10)return Excerpt(name+Locale.T(" · 最多前 5 页"),s);
                     }
                 }
             }catch{}
@@ -108,13 +108,13 @@ static partial class Reading {
                 output.Seek(0);
                 using(var stream=output.AsStreamForRead())
                 using(var image=Image.FromStream(stream))
-                    return await Picture(name+" · 仅第 1 页，共 "+doc.PageCount+" 页",ImageBytes(image,1200),vision);
+                    return await Picture(name+Locale.T(" · 仅第 1 页，共 ")+doc.PageCount+Locale.T(" 页"),ImageBytes(image,1200),vision);
             }
         }
     }
     static Material Excerpt(string scope,string text){
-        if(string.IsNullOrWhiteSpace(text))throw new Exception("文件中没有可读取的文字。");
-        return new Material{Scope=scope+(text.Length>3500?" · 前 3500 字符":" · 文本"),Text=Cut(text,3500)};
+        if(string.IsNullOrWhiteSpace(text))throw new Exception(Locale.T("文件中没有可读取的文字。"));
+        return new Material{Scope=scope+(text.Length>3500?Locale.T(" · 前 3500 字符"):Locale.T(" · 文本")),Text=Cut(text,3500)};
     }
     static string Office(string file,bool slides){
         var content=new StringBuilder();
@@ -122,7 +122,7 @@ static partial class Reading {
             for(int i=1;i<=(slides?8:1);i++){
                 var e=zip.GetEntry(slides?"ppt/slides/slide"+i+".xml":"word/document.xml");
                 if(e==null)break;
-                if(e.Length>15000000)throw new Exception("文档过大，请打开后指向要讲的段落。");
+                if(e.Length>15000000)throw new Exception(Locale.T("文档过大，请打开后指向要讲的段落。"));
                 using(var input=e.Open())
                 using(var xml=XmlReader.Create(input,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=15000000})){
                     var root=XDocument.Load(xml);
@@ -136,12 +136,12 @@ static partial class Reading {
     }
     internal static async Task<Material> ReadFile(string file,bool vision){
         var fi=new FileInfo(file);
-        if(!fi.Exists || fi.Length>128L*1024*1024)throw new Exception("文件无法读取或超过 128 MB，请打开后指向具体内容。");
+        if(!fi.Exists || fi.Length>128L*1024*1024)throw new Exception(Locale.T("文件无法读取或超过 128 MB，请打开后指向具体内容。"));
         var ext=fi.Extension.ToLowerInvariant();
         if(ext==".pdf")return await Pdf(file,vision);
-        if(ext==".docx"||ext==".pptx")return Excerpt(fi.Name+(ext==".pptx"?" · 最多前 8 个幻灯片文件":""),Office(file,ext==".pptx"));
+        if(ext==".docx"||ext==".pptx")return Excerpt(fi.Name+(ext==".pptx"?Locale.T(" · 最多前 8 个幻灯片文件"):""),Office(file,ext==".pptx"));
         if(new[]{".jpg",".png",".jpeg",".gif",".bmp",".tif",".tiff"}.Contains(ext)){
-            using(var img=Image.FromFile(file))return await Picture(fi.Name+" · 图片",ImageBytes(img),vision);
+            using(var img=Image.FromFile(file))return await Picture(fi.Name+Locale.T(" · 图片"),ImageBytes(img),vision);
         }
         if(".txt .md .py .cs .c .cpp .h .vfl .vex .js .ts .tsx .jsx .java .json .csv .xml .yml .yaml .html .css .log .rs .go .sql .bat .ps1 .ini .srt .glsl .hlsl".Split(' ').Contains(ext)){
             byte[] buf=new byte[Math.Min(20000,(int)fi.Length)];
@@ -156,7 +156,7 @@ static partial class Reading {
             }
             return Excerpt(fi.Name,text);
         }
-        return new Material {Scope=fi.Name+" · 仅读取扩展名",Text="文件类型 "+ext+"，未读取内部。可根据目录、软件和截图说明可能用途，标明推测，不能编造内部细节。"};
+        return new Material {Scope=fi.Name+Locale.T(" · 仅读取扩展名"),Text="文件类型 "+ext+"，未读取内部。可根据目录、软件和截图说明可能用途，标明推测，不能编造内部细节。"};
     }
     internal static void Mark(Graphics g,Point p,int w,int h){
         var state=g.Save();
@@ -198,10 +198,10 @@ static partial class Reading {
     public static async Task<Material> Capture(Point pos,bool vision,HoverSample cached=null){
         var root=GetAncestor(WindowFromPoint(pos),2);
         GetWindowThreadProcessId(root,out int pid);
-        if(pid==Process.GetCurrentProcess().Id)throw new Exception("请先把鼠标移到要讲解的地方，再按快捷键。");
+        if(pid==Process.GetCurrentProcess().Id)throw new Exception(Locale.T("请先把鼠标移到要讲解的地方，再按快捷键。"));
         var name=new StringBuilder(128);GetClassName(root,name,128);
         bool shell=name.ToString()=="CabinetWClass"||name.ToString()=="ExploreWClass";
-        string app="桌面";try{app=Process.GetProcessById(pid).ProcessName;}catch{}
+        string app=Locale.T("桌面");try{app=Process.GetProcessById(pid).ProcessName;}catch{}
         var title=new StringBuilder(220);GetWindowText(root,title,220);
         var hit=shell?Task.Run(()=>Explorer(pos,root)):null;
         var inspection=shell?null:Task.Run(()=>{try{return Inspect(pos);}catch{return null;}});
@@ -227,14 +227,14 @@ static partial class Reading {
             return material;
         }
         string hint=await Task.WhenAny(inspection,Task.Delay(170))==inspection?await inspection:null;
-        if(hint=="!blocked")throw new Exception("检测到密码输入框，已停止。");
+        if(hint=="!blocked")throw new Exception(Locale.T("检测到密码输入框，已停止。"));
         if(reuse&&hint==null){
             // Never let an old UI inspection authorize a cached screen.
             var check=Task.Run(()=>{try{return CanPrepare(pos,root);}catch{return false;}});
             if(await Task.WhenAny(check,Task.Delay(250))!=check||!await check)
-                throw new Exception("无法核对预读区域，请重新指向目标后再试。");
+                throw new Exception(Locale.T("无法核对预读区域，请重新指向目标后再试。"));
         }
-        var m=frame.Attach(await Picture(app+" · 鼠标附近",data,vision),vision);
+        var m=frame.Attach(await Picture(app+Locale.T(" · 鼠标附近"),data,vision),vision);
         if(nearby!=null&&await Task.WhenAny(nearby,Task.Delay(100))==nearby){
             var line=await nearby;
             if(!string.IsNullOrWhiteSpace(line))m.Text="本地OCR鼠标附近行（仅辅助，公式符号可能误读）："+line+"\n"+m.Text;

@@ -58,7 +58,7 @@ static class MathText {
     internal static string FormulaOnly(string s){
         var math=Parts(s).Where(p=>p.Math&&!p.Open).ToList();
         var equations=math.Where(p=>p.Block||p.Text.Contains("=")).ToList();
-        return string.Join("。", (equations.Count>0?equations:math).Select(p=>FormulaWords(p.Text)).Distinct());
+        return string.Join(Locale.English?". ":"。", (equations.Count>0?equations:math).Select(p=>FormulaWords(p.Text)).Distinct());
     }
     // Speech follows the raw stream, but keep the paper's displayed equation
     // above its explanation. Only move a single complete block after a lead.
@@ -68,7 +68,7 @@ static class MathText {
         int end=text.IndexOf(@"\]",open+2,StringComparison.Ordinal);
         if(end<0)return text;
         string lead=text.Substring(0,open).Trim();
-        if(!lead.EndsWith("。")||lead.IndexOf('。')!=lead.Length-1||HasMath(lead))return text;
+        if((Locale.English?!(lead.EndsWith(".")&&lead.IndexOf('.')==lead.Length-1):(!lead.EndsWith("。")||lead.IndexOf('。')!=lead.Length-1))||HasMath(lead))return text;
         return text.Substring(open,end+2-open)+"\n"+lead+"\n"+text.Substring(end+2).TrimStart();
     }
     internal static string Narrate(string text){
@@ -82,14 +82,14 @@ static class MathText {
             if(narrative){
                 if(p.Block)continue;
                 if(Regex.IsMatch(p.Text,@"^\s*[A-Za-z][_^].*\(.+\)\s*$") && !p.Text.Contains("=")){
-                    if(!Regex.IsMatch(result.ToString(),@"(?:核函数项?|权重|贡献值|函数值)\s*$"))result.Append(Regex.IsMatch(result.ToString(),@"(?:每个|一个|各个)\s*$")?"函数值":"这一项");
+                    if(Locale.English)result.Append(" this term ");else if(!Regex.IsMatch(result.ToString(),@"(?:核函数项?|权重|贡献值|函数值)\s*$"))result.Append(Regex.IsMatch(result.ToString(),@"(?:每个|一个|各个)\s*$")?"函数值":"这一项");
                     continue;
                 }
                 if(Regex.IsMatch(result.ToString(),@"(?:核函数项?|密度|权重|集合|参数|半径|距离|向量|贡献值|系数|贡献|函数值|邻域|面积|体积|概率)\s*$") &&
                     Regex.IsMatch(p.Text,@"^\s*(?:[A-Za-zα-ωΑ-Ω]|\\[a-zA-Z]+)(?:[_^][\\{}a-zA-Zα-ωΑ-Ω0-9_^]+)?\s*$"))continue;
             }
             var words=FormulaWords(p.Text);
-            if(narrative && words.Contains("属于 花体 ") && !words.Contains("求和"))words=words.Replace("属于 花体 ","属于集合 ");
+            if(!Locale.English && narrative && words.Contains("属于 花体 ") && !words.Contains("求和"))words=words.Replace("属于 花体 ","属于集合 ");
             if(words.Length>0)result.Append(" ").Append(words).Append(" ");
         }
         string spoken=Regex.Replace(result.ToString(),@"[＊*#_"+"\u0060"+@"~]","").Trim();
@@ -98,7 +98,7 @@ static class MathText {
         return Regex.Replace(Regex.Replace(spoken,@"[ \t]+"," "),@"[ ，]+(?=[，。！？；])","");
     }
     internal static string FormulaWords(string text){
-        if(text.Length>1600)return "这段较长的算式";
+        if(text.Length>1600)return Locale.English?"this longer expression":"这段较长的算式";
         var parser=new Reader(text);
         string result=parser.Read('\0',0);
         result=Regex.Replace(result,@"[\\{}_^$]"," ");
@@ -123,7 +123,23 @@ static class MathText {
             {"mathbf",""},{"mathrm",""},{"mathsf",""},{"boldsymbol",""},{"text",""},{"operatorname",""},{"mathit",""},{"mathbb","双线体"},
             {"mathcal","花体"},{"vec","向量"},{"hat","带帽"},{"bar","上横线"},{"overline","上横线"},{"cdots","等等"},{"ldots","等等"}
         };
+        static readonly Dictionary<string,string> EnglishWords=new Dictionary<string,string>{
+            {"varepsilon","epsilon"},{"vartheta","theta"},{"varrho","rho"},{"varphi","phi"},
+            {"in","in"},{"notin","not in"},{"subset","subset of"},{"subseteq","subset or equal"},{"forall","for every"},{"exists","there exists"},
+            {"infty","infinity"},{"approx","approximately equals"},{"equiv","identically equals"},{"ne","not equal"},{"neq","not equal"},
+            {"ge","greater than or equal to"},{"geq","greater than or equal to"},{"le","less than or equal to"},{"leq","less than or equal to"},
+            {"lt","less than"},{"gt","greater than"},{"pm","plus or minus"},{"times","times"},{"cdot","times"},{"div","divided by"},
+            {"partial","partial derivative"},{"nabla","nabla"},{"to","approaches"},{"rightarrow","points to"},{"Rightarrow","implies"},{"propto","proportional to"},
+            {"sin","sine"},{"cos","cosine"},{"tan","tangent"},{"log","logarithm"},{"ln","natural log"},{"exp","exponential"},{"lim","limit"},{"max","maximum"},{"min","minimum"},
+            {"cup","union"},{"cap","intersection"},{"lVert","norm"},{"Vert","norm"},{"mathbb","blackboard bold"},{"mathcal","calligraphic"},{"vec","vector"},{"hat","hat"},{"bar","bar"},{"overline","bar"},{"cdots","and so on"},{"ldots","and so on"}
+        };
         static string Word(string name){
+            if(Locale.English){
+                if(EnglishWords.TryGetValue(name,out var e))return e;
+                if(words.TryGetValue(name,out var original))return original.Trim().Length==0?"":name;
+                if(words.ContainsKey(name.ToLowerInvariant()))return "capital "+name.ToLowerInvariant();
+                return "symbol";
+            }
             if(words.TryGetValue(name,out string t))return t;
             if(words.TryGetValue(name.ToLowerInvariant(),out t))return "大写"+t;
             return "该符号";
@@ -131,7 +147,7 @@ static class MathText {
         void Space(){while(i<s.Length&&char.IsWhiteSpace(s[i]))i++;}
         string Atom(int depth){
             Space();if(i>=s.Length)return "";
-            if(depth>36){i=s.Length;return "复杂表达式";}
+            if(depth>36){i=s.Length;return Locale.English?"complex expression":"复杂表达式";}
             char c=s[i++];
             if(c=='{')return Read('}',depth+1);
             if(c=='(')return "，括号内 "+Read(')',depth+1);
@@ -142,13 +158,14 @@ static class MathText {
                 string cmd=s.Substring(start,i-start);
                 if(cmd=="frac"||cmd=="tfrac"||cmd=="dfrac"){
                     var top=Atom(depth+1);var bottom=Atom(depth+1);
+                    if(Locale.English)return top+" over "+bottom;
                     if(top.Length<=3&&bottom.Length<=3)return bottom+"分之"+top;
                     return "分子是 "+top+"，分母是 "+bottom+"，";
                 }
                 if(cmd=="sqrt"){
                     Space();
-                    if(i<s.Length&&s[i]=='['){i++;var degree=Read(']',depth+1);return Atom(depth+1)+" 的 "+degree+" 次方根";}
-                    return "根号下 "+Atom(depth+1);
+                    if(i<s.Length&&s[i]=='['){i++;var degree=Read(']',depth+1);var radicand=Atom(depth+1);return Locale.English?degree+" root of "+radicand:radicand+" 的 "+degree+" 次方根";}
+                    return (Locale.English?"square root of ":"根号下 ")+Atom(depth+1);
                 }
                 if(cmd=="sum"||cmd=="prod"||cmd=="int"){
                     string lower="",upper="";
@@ -160,6 +177,7 @@ static class MathText {
                         Space();
                     }
                     string op=cmd=="sum"?"求和":cmd=="prod"?"连乘":"积分";
+                    if(Locale.English){var eop=cmd=="sum"?"sum":cmd=="prod"?"product":"integral";return eop+(lower!=""?" from "+lower:"")+(upper!=""?" to "+upper:"")+" of ";}
                     if(upper!="")return "从 "+lower+" 到 "+upper+"，"+op+"，";
                     if(lower.Contains(" 属于 ")){
                         var pair=lower.Split(new[]{" 属于 "},StringSplitOptions.None);
@@ -170,26 +188,27 @@ static class MathText {
                 }
                 return Word(cmd);
             }
-            if(c=='_')return "下标 "+Atom(depth+1);
+            if(c=='_')return (Locale.English?"subscript ":"下标 ")+Atom(depth+1);
             if(c=='^'){
                 var exponent=Atom(depth+1);
-                return exponent=="2"?"的平方":exponent=="3"?"的立方":"上标 "+exponent;
+                return Locale.English?(exponent=="2"?"squared":exponent=="3"?"cubed":"to the power of "+exponent):(exponent=="2"?"的平方":exponent=="3"?"的立方":"上标 "+exponent);
             }
-            if(IsLetter(c))return (char.IsUpper(c)&&s.Contains(char.ToLowerInvariant(c).ToString())?"大写 ":"")+char.ToUpperInvariant(c);
+            if(IsLetter(c))return (char.IsUpper(c)&&s.Contains(char.ToLowerInvariant(c).ToString())?(Locale.English?"capital ":"大写 "):"")+char.ToUpperInvariant(c);
             if(char.IsDigit(c)){
                 int start=i-1;
                 while(i<s.Length&&char.IsDigit(s[i]))i++;
                 return s.Substring(start,i-start);
             }
             switch(c){
-                case '=':return "等于";case '+':return "加";case '-':case '−':return "减";
-                case '*':case '×':case '·':return "乘以";case '/':case '÷':return "除以";
-                case '<':return "小于";case '>':return "大于";case '≤':return "小于等于";case '≥':return "大于等于";
-                case '∑':return "求和";case '∈':return "属于";case '√':return "根号下";
-                case '‖':case '|':return "范数";case '$':case '}':case '~':return "";
+                case '=':return Locale.English?"equals":"等于";case '+':return Locale.English?"plus":"加";case '-':case '−':return Locale.English?"minus":"减";
+                case '*':case '×':case '·':return Locale.English?"times":"乘以";case '/':case '÷':return Locale.English?"divided by":"除以";
+                case '<':return Locale.English?"less than":"小于";case '>':return Locale.English?"greater than":"大于";case '≤':return Locale.English?"less than or equal to":"小于等于";case '≥':return Locale.English?"greater than or equal to":"大于等于";
+                case '∑':return Locale.English?"sum":"求和";case '∈':return Locale.English?"in":"属于";case '√':return Locale.English?"square root of":"根号下";
+                case '‖':case '|':return Locale.English?"norm":"范数";case '$':case '}':case '~':return "";
                 default:
                     const string greek="αβγδεζηθικλμνξοπρστυφχψω";
                     int k=greek.IndexOf(char.ToLowerInvariant(c));
+                    if(k>=0&&Locale.English)return "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega".Split(' ')[k];
                     if(k>=0)return "阿尔法 贝塔 伽马 德尔塔 艾普西隆 泽塔 伊塔 西塔 约塔 卡帕 拉姆达 缪 纽 克西 奥密克戎 派 柔 西格玛 陶 宇普西隆 斐 凯 普赛 欧米伽".Split(' ')[k];
                     return c.ToString();
             }

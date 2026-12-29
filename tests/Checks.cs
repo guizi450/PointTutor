@@ -37,7 +37,28 @@ class Checks {
     static string tmp=Path.Combine(ProjectPaths.Root,"tests","tmp")+Path.DirectorySeparatorChar;
     static void Assert(bool ok,string msg){if(!ok)throw new Exception(msg);Console.WriteLine("OK "+msg);}
     [STAThread] static void Main(string[] args){
+        Locale.ForTest(args.Length>0&&args[0]=="english");
         Program.Setup();
+        if(args.Length>0&&args[0]=="english"){
+            var p=Config.Defaults()[3];
+            using(var prefs=new Settings(p)){
+                Assert(prefs.Text.Contains("Preferences")&&prefs.SelectedEnglish,"English preferences");
+                Assert(prefs.Controls.OfType<ChoiceBox>().Any(x=>x.Items.Contains("English")&&x.Items.Contains("简体中文")),"language picker");
+                Assert(prefs.Controls.OfType<Button>().Any(x=>x.Text=="Connection"),"English API settings");
+                Assert(!prefs.Controls.Cast<Control>().Any(x=>x.Text.Contains("匿名统计")),"no remote analytics");
+            }
+            using(var panel=new StructurePanel(new ExplanationChoice())){
+                Assert(panel.Text.Contains("Explanation style")&&panel.Modes.Items[1]=="Definition & purpose","English explanation presets");
+            }
+            Assert(Config.Defaults()[0].Alias=="Local · Fast","English model alias");
+            var body=Engine.Body(p,new Material{Text="Test",Scope="Local"},"What is this?","");
+            Assert(body.Contains("Reply in clear, natural English"),"English model response");
+            Assert(Locale.T("语音提问")=="Voice ask","English voice prompt");
+            Assert(MathText.FormulaWords("x^2+y=3").Contains("squared")&&MathText.FormulaWords("x^2+y=3").Contains("equals"),"English formula words");
+            // Model instruction parsing retains stable tag identifiers even when presentation is English.
+            Assert(!Locale.T("实时陪练").Contains("陪练"),"English coaching label");
+            Console.WriteLine("PASS English localisation");return;
+        }
         Console.OutputEncoding=Encoding.UTF8;
         Directory.CreateDirectory(tmp);
         if(args.Length>0&&args[0]=="resolve-preview"){

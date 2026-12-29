@@ -52,7 +52,7 @@ sealed class PcmOutput:IDisposable {
     void Open(){
         if(handle!=IntPtr.Zero)return;
         var format=new Format{tag=1,channels=1,rate=24000,bytesPerSec=48000,align=2,bits=16};
-        if(waveOutOpen(out handle,unchecked((uint)-1),ref format,UIntPtr.Zero,UIntPtr.Zero,0)!=0){handle=IntPtr.Zero;throw new InvalidOperationException("无法打开流式音频设备");}
+        if(waveOutOpen(out handle,unchecked((uint)-1),ref format,UIntPtr.Zero,UIntPtr.Zero,0)!=0){handle=IntPtr.Zero;throw new InvalidOperationException(Locale.T("无法打开流式音频设备"));}
     }
     void Reap(bool all=false){
         for(int i=buffers.Count-1;i>=0;i--){
@@ -68,8 +68,8 @@ sealed class PcmOutput:IDisposable {
         Open();Reap();
         int len=wav.Length-44;var b=new Buffer{Data=Marshal.AllocHGlobal(len),Header=Marshal.AllocHGlobal((int)size)};
         Marshal.Copy(wav,44,b.Data,len);Marshal.StructureToPtr(new Header{data=b.Data,size=(uint)len},b.Header,false);
-        if(waveOutPrepareHeader(handle,b.Header,size)!=0){Marshal.FreeHGlobal(b.Header);Marshal.FreeHGlobal(b.Data);throw new InvalidOperationException("流式音频缓冲准备失败");}
-        if(waveOutWrite(handle,b.Header,size)!=0){waveOutUnprepareHeader(handle,b.Header,size);Marshal.FreeHGlobal(b.Header);Marshal.FreeHGlobal(b.Data);throw new InvalidOperationException("流式音频写入失败");}
+        if(waveOutPrepareHeader(handle,b.Header,size)!=0){Marshal.FreeHGlobal(b.Header);Marshal.FreeHGlobal(b.Data);throw new InvalidOperationException(Locale.T("流式音频缓冲准备失败"));}
+        if(waveOutWrite(handle,b.Header,size)!=0){waveOutUnprepareHeader(handle,b.Header,size);Marshal.FreeHGlobal(b.Header);Marshal.FreeHGlobal(b.Data);throw new InvalidOperationException(Locale.T("流式音频写入失败"));}
         b.Start=queued;b.Length=len;b.Levels=Envelope(wav);queued+=len;buffers.Add(b);
     }
     public void Stop(){

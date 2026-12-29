@@ -17,12 +17,26 @@ class Program {
         ServicePointManager.DefaultConnectionLimit=16;
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
     }
-    [STAThread]static void Main(){
+    [STAThread]static void Main(string[] args){
+        if(args.Length==1&&args[0].StartsWith("--verify-install=")){
+            bool expected=args[0].EndsWith("en",StringComparison.Ordinal);
+            try{
+                if(Locale.DefaultEnglish!=expected||!File.Exists(Path.Combine(ProjectPaths.Workers,"tts_worker.py")))throw new Exception("Installation files or language");
+                Locale.ForTest(expected);Setup();
+                using(var prefs=new Settings(Config.Defaults()[3])){
+                    if(prefs.SelectedEnglish!=expected||!prefs.Controls.OfType<ChoiceBox>().Any(c=>c.Items.Contains("English")&&c.Items.Contains("简体中文")))throw new Exception("Language setting");
+                    if(prefs.Controls.Cast<Control>().Any(c=>c.Text.Contains("匿名统计")))throw new Exception("Unexpected analytics");
+                }
+                Environment.ExitCode=0;
+            }catch{Environment.ExitCode=1;}
+            return;
+        }
         Setup();
-        using(var mutex=new Mutex(true,@"Local\PointTutor.Desktop",out bool first)){
-            if(!first){MessageBox.Show("指尖课堂已在运行。请在主窗口底部查看快捷键。");return;}
+        using(var mutex=new Mutex(true,@"Local\PointTutor.OpenSource.Desktop",out bool first)){
+            if(!first){MessageBox.Show(Locale.T("指尖课堂已在运行。请在主窗口底部查看快捷键。"));return;}
             Application.Run(new Desk());
         }
+        if(Locale.RestartRequested)try{Process.Start(new ProcessStartInfo(Application.ExecutablePath){UseShellExecute=true});}catch{}
     }
 }
 partial class Desk:Pane,IMessageFilter {
@@ -41,7 +55,7 @@ partial class Desk:Pane,IMessageFilter {
     bool streaming;
     long waitingSince,firstText=-1,submitted=-1,playbackMs=-1;
     void ReportLatency(){
-        delay.Text="首字 "+firstText+" ms"+(playbackMs>=0?"  ·  起播约 "+playbackMs+" ms":submitted>=0?"  ·  提交朗读 "+submitted+" ms":"");
+        delay.Text=Locale.T("首字 ")+firstText+" ms"+(playbackMs>=0?Locale.T("  ·  起播约 ")+playbackMs+" ms":submitted>=0?Locale.T("  ·  提交朗读 ")+submitted+" ms":"");
     }
     void ObserveAudio(int level){
         if(waitingSince<=0)return;
@@ -58,8 +72,8 @@ partial class Desk:Pane,IMessageFilter {
     Material target;
     string history="";
     bool shutting,busy,dialog;
-    const string help="把鼠标移到想了解的地方，使用指向提问快捷键。\n\n也可以直接打开一份材料，听我讲给你。";
-    public Desk(bool demo=false,bool check=false):base(570,780,"指尖课堂   ·   AI 教学助手"){
+    static readonly string help=Locale.T("把鼠标移到想了解的地方，使用指向提问快捷键。\n\n也可以直接打开一份材料，听我讲给你。");
+    public Desk(bool demo=false,bool check=false):base(570,780,Locale.T("指尖课堂   ·   AI 教学助手")){
         SuspendLayout();cfg=demo||check?new Config():Config.Read();
         usage=new UsageBook(demo||check?"":null);
         engine=new Engine(usage:usage);
@@ -69,68 +83,68 @@ partial class Desk:Pane,IMessageFilter {
         AutoScaleMode=AutoScaleMode.None;
         FormBorderStyle=FormBorderStyle.Sizable;MaximizeBox=true;DoubleBuffered=true;ResizeRedraw=true;
         BackColor=Night.Base;ForeColor=Night.Ink;
-        heading=Caption("指尖课堂",0,0,128,38,15,true,Night.Ink);
-        state=Caption("准备就绪",0,0,0,0);state.Visible=false;
+        heading=Caption(Locale.T("指尖课堂"),0,0,128,38,15,true,Night.Ink);
+        state=Caption(Locale.T("准备就绪"),0,0,0,0);state.Visible=false;
         models=Chip(cfg.Active.Alias,ModelMenu,arrow:true);
-        previewTip.SetToolTip(models,"滚轮上下切换模型，点击查看列表。切换会清空当前问答。");
+        previewTip.SetToolTip(models,Locale.T("滚轮上下切换模型，点击查看列表。切换会清空当前问答。"));
         models.MouseLeave+=(s,e)=>wheelDelta=0;
         Shown+=(s,e)=>Application.AddMessageFilter(this);
         Disposed+=(s,e)=>Application.RemoveMessageFilter(this);
-        usageButton=Chip("用量",()=>{
+        usageButton=Chip(Locale.T("用量"),()=>{
             if(usagePanel==null||usagePanel.IsDisposed){usagePanel=new UsagePanel(usage,cfg.Active.Local);usagePanel.Show(this);}
             else {usagePanel.WindowState=FormWindowState.Normal;usagePanel.Activate();}
         },"\uE9D2",quiet:true);
-        settingsButton=Chip("设置",Configure,"\uE713",quiet:true);
-        notice=Caption("本机处理 · 录音本地",0,0,100,22,9,false,Night.Dim);
+        settingsButton=Chip(Locale.T("设置"),Configure,"\uE713",quiet:true);
+        notice=Caption(Locale.T("本机处理 · 录音本地"),0,0,100,22,9,false,Night.Dim);
         notice.TextAlign=ContentAlignment.MiddleLeft;
         notice.AutoEllipsis=true;
-        practiceButton=Chip("实时陪练",Coach,"\uE768");
+        practiceButton=Chip(Locale.T("实时陪练"),Coach,"\uE768");
         ribbon=Put(new Ribbon(),0,0,1,1);
-        voices=Chip("",VoiceMenu,arrow:true);voices.Prefix="音色";
-        moods=Chip("",MoodMenu,arrow:true);moods.Prefix="语气";
+        voices=Chip("",VoiceMenu,arrow:true);voices.Prefix=Locale.T("音色");
+        moods=Chip("",MoodMenu,arrow:true);moods.Prefix=Locale.T("语气");
         rates=Chip("",RateMenu,arrow:true);
-        tryVoice=Chip("试听",()=>{if(!busy&&voice!=null){waitingSince=0;voice.Silence();voice.Say(TonePanel.DemoLine);}},"\uE768");
+        tryVoice=Chip(Locale.T("试听"),()=>{if(!busy&&voice!=null){waitingSince=0;voice.Silence();voice.Say(TonePanel.DemoLine);}},"\uE768");
         tryVoice.ForeColor=Night.Accent;
-        more=Chip("调音",ConfigureTone,"\uE9E9",quiet:true);
-        previewTip.SetToolTip(more,"全部音色、语速、音量与自定义试听");
+        more=Chip(Locale.T("调音"),ConfigureTone,"\uE9E9",quiet:true);
+        previewTip.SetToolTip(more,Locale.T("全部音色、语速、音量与自定义试听"));
         SyncTone();
         source=Put(new Tile(),0,0,1,1);
         preview=Put(new MaterialPreview(),0,0,80,52,source);
         preview.Click+=(s,e)=>ShowPicturePreview();
-        previewTip.SetToolTip(preview,"点击查看原图，可滚轮缩放、拖动");
+        previewTip.SetToolTip(preview,Locale.T("点击查看原图，可滚轮缩放、拖动"));
         preview.Paint+=(s,e)=>{if(preview.Image==null)Night.Glyph(e.Graphics,target==null?"\uE7C9":"\uE8A5",preview.ClientRectangle,19,Night.Accent);};
-        scope=Caption("拖入文件或指向屏幕",0,0,200,24,10,true,Night.Ink,source);
-        sourceHint=Caption(ShortcutKeys.Format(cfg.Shortcuts[0])+"  指向提问",0,0,200,22,9,false,Night.Dim,source);
-        selectArea=Chip("框选",SelectArea,"\uE7C9",host:source);
-        clearFile=Chip("清空",Clear,quiet:true,host:source);clearFile.ForeColor=Night.Dim;
-        answerHeading=Caption("讲解",0,0,58,30,12,true,Night.Ink);
-        expand=Chip("展开讲解",ExpandAnswer,"\uE740",quiet:true);
-        readFormula=Chip("读公式",()=>{
+        scope=Caption(Locale.T("拖入文件或指向屏幕"),0,0,200,24,10,true,Night.Ink,source);
+        sourceHint=Caption(ShortcutKeys.Format(cfg.Shortcuts[0])+Locale.T("  指向提问"),0,0,200,22,9,false,Night.Dim,source);
+        selectArea=Chip(Locale.T("框选"),SelectArea,"\uE7C9",host:source);
+        clearFile=Chip(Locale.T("清空"),Clear,quiet:true,host:source);clearFile.ForeColor=Night.Dim;
+        answerHeading=Caption(Locale.T("讲解"),0,0,58,30,12,true,Night.Ink);
+        expand=Chip(Locale.T("展开讲解"),ExpandAnswer,"\uE740",quiet:true);
+        readFormula=Chip(Locale.T("读公式"),()=>{
             var words=MathText.FormulaOnly(answer.Text);
             if(words!=""&&voice!=null){waitingSince=0;voice.Silence();voice.Say(words);}
         });
         readFormula.Visible=false;
-        structure=Chip("结构："+cfg.Explanation.ShortName,ConfigureStructure,arrow:true);
-        previewTip.SetToolTip(structure,"讲解结构预设 · "+cfg.Explanation.Name);
+        structure=Chip(Locale.T("结构：")+cfg.Explanation.ShortName,ConfigureStructure,arrow:true);
+        previewTip.SetToolTip(structure,Locale.T("讲解结构预设 · ")+cfg.Explanation.Name);
         delay=Caption("",0,0,200,24,8.5f,false,Night.Dim);delay.TextAlign=ContentAlignment.MiddleRight;
         answer=Put(new RichTextBox{ReadOnly=true,BackColor=Night.Card,ForeColor=Night.Ink,BorderStyle=BorderStyle.None,DetectUrls=false,Font=Face(11.5f),Text=help,ScrollBars=RichTextBoxScrollBars.Vertical},0,0,100,100);
         answer.TextChanged+=(s,e)=>RenderAnswer();
         empty=Put(new Welcome{AccessibleName=help,Cursor=Cursors.IBeam},0,0,100,100);
         empty.Click+=(s,e)=>question.Focus();
-        question=Put(new TextBox{Font=Face(11),MaxLength=1000,BorderStyle=BorderStyle.None,BackColor=Night.Field,ForeColor=Night.Ink,AccessibleName="输入问题"},0,0,200,28);
+        question=Put(new TextBox{Font=Face(11),MaxLength=1000,BorderStyle=BorderStyle.None,BackColor=Night.Field,ForeColor=Night.Ink,AccessibleName=Locale.T("输入问题")},0,0,200,28);
         question.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;Typed();}};
         question.GotFocus+=(s,e)=>Invalidate();question.LostFocus+=(s,e)=>Invalidate();
-        send=Chip("发送",Typed,"\uE724");send.ForeColor=Night.Ink;
-        mic=Chip("语音提问",()=>Start(false,true),"\uE720",primary:true);
-        replay=Chip("重听",()=>{if(!streaming&&answer.Text!=help&&answer.Text!=""&&voice!=null){waitingSince=0;voice.Repeat(answer.Text);}},"\uE72C");
-        halt=Chip("停止",Stop,"\uE71A");
-        speak=Put(new Switch{Text="自动朗读",Checked=cfg.Speak,Font=Face(9.5f)},0,0,110,40);
+        send=Chip(Locale.T("发送"),Typed,"\uE724");send.ForeColor=Night.Ink;
+        mic=Chip(Locale.T("语音提问"),()=>Start(false,true),"\uE720",primary:true);
+        replay=Chip(Locale.T("重听"),()=>{if(!streaming&&answer.Text!=help&&answer.Text!=""&&voice!=null){waitingSince=0;voice.Repeat(answer.Text);}},"\uE72C");
+        halt=Chip(Locale.T("停止"),Stop,"\uE71A");
+        speak=Put(new Switch{Text=Locale.T("自动朗读"),Checked=cfg.Speak,Font=Face(9.5f)},0,0,110,40);
         speak.CheckedChanged+=(s,e)=>{cfg.Speak=speak.Checked;if(!cfg.Speak){waitingSince=0;voice?.Silence();}Save();};
         shortcuts=Caption("",0,0,440,24,9,false,Night.Dim);
         shortcuts.TextAlign=ContentAlignment.MiddleCenter;
-        previewTip.SetToolTip(delay,"首字和提交朗读从发起模型请求计时。起播从说完话或按键计到设备首次播放非静音音频，约有一帧误差。");
+        previewTip.SetToolTip(delay,Locale.T("首字和提交朗读从发起模型请求计时。起播从说完话或按键计到设备首次播放非静音音频，约有一帧误差。"));
         StartStudio();
-        question.HandleCreated+=(s,e)=>SendMessage(question.Handle,0x1501,(IntPtr)1,"输入问题，或直接语音提问");
+        question.HandleCreated+=(s,e)=>SendMessage(question.Handle,0x1501,(IntPtr)1,Locale.T("输入问题，或直接语音提问"));
         AllowDrop=true;
         DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};
         DragDrop+=(s,e)=>{var a=(string[])e.Data.GetData(DataFormats.FileDrop);if(a?.Length>0)Open(a[0]);};
@@ -184,7 +198,7 @@ partial class Desk:Pane,IMessageFilter {
         answer.Visible=false;math.Visible=true;math.Render(s,!streaming);
     }
     void ExpandAnswer(){
-        var window=new Form{Text="完整讲解 · 指尖课堂",StartPosition=FormStartPosition.CenterParent,
+        var window=new Form{Text=Locale.T("完整讲解 · 指尖课堂"),StartPosition=FormStartPosition.CenterParent,
             ClientSize=new Size(700,430),MinimumSize=new Size(420,280),BackColor=Night.Card,Padding=new Padding(18),Icon=Icon};
         var reader=new MathView(true){Dock=DockStyle.Fill};window.Controls.Add(reader);
         EventHandler update=(s,e)=>{if(!reader.IsDisposed)reader.Render(answer.Text,!streaming);};
@@ -192,15 +206,15 @@ partial class Desk:Pane,IMessageFilter {
         window.FormClosed+=(s,e)=>answer.TextChanged-=update;
         window.Show(this);
     }
-    void Save(){if(testing)return;try{cfg.Save();}catch{state.Text="设置保存失败";}}
+    void Save(){if(testing)return;try{cfg.Save();}catch{state.Text=Locale.T("设置保存失败");}}
     void ConfigureStructure(){
         dialog=true;
         try{
             using(var panel=new StructurePanel(cfg.Explanation)){
                 if(panel.ShowDialog(this)==DialogResult.OK){
                     cfg.Explanation=panel.Result;
-                    structure.Text="结构："+cfg.Explanation.ShortName;
-                    previewTip.SetToolTip(structure,"讲解结构预设 · "+cfg.Explanation.Name);
+                    structure.Text=Locale.T("结构：")+cfg.Explanation.ShortName;
+                    previewTip.SetToolTip(structure,Locale.T("讲解结构预设 · ")+cfg.Explanation.Name);
                     Save();
                 }
             }
@@ -213,8 +227,8 @@ partial class Desk:Pane,IMessageFilter {
                 if(panel.ShowDialog(this)==DialogResult.OK){
                     voice.Tone=cfg.Tone=panel.Result;
                     SyncTone();voice.WarmNatural();
-                    Save();state.Text="当前声音 · "+TonePanel.NameOf(cfg.Tone.speaker);
-                }else state.Text="等待提问";
+                    Save();state.Text=Locale.T("当前声音 · ")+TonePanel.NameOf(cfg.Tone.speaker);
+                }else state.Text=Locale.T("等待提问");
             }
         }finally{dialog=false;}
     }
@@ -227,11 +241,15 @@ partial class Desk:Pane,IMessageFilter {
                 if(win.ShowDialog(this)==DialogResult.OK){
                     cfg.Shortcuts=win.Shortcuts;
                     cfg.Hover=win.HoverEnabled;Save();
+                    if(win.SelectedEnglish!=Locale.English){
+                        if(Locale.SaveLanguage(win.SelectedEnglish)){Close();return;}
+                        MessageBox.Show(this,Locale.T("语言保存失败，请重试。"));
+                    }
                     if(model!=p.Model||url!=p.Base||vision!=p.Vision)Clear();
                     Ready();
                 }
             }
-        }finally{dialog=false;RegisterShortcuts();}
+        }finally{dialog=false;if(!shutting)RegisterShortcuts();}
     }
     // Native speech/COM callbacks can leave a plain SynchronizationContext on
     // the owner thread. Async UI continuations must return to the form's STA.
@@ -246,14 +264,14 @@ partial class Desk:Pane,IMessageFilter {
         var p=cfg.Active;
         CancelHover();
         dwell.Enabled=!testing&&cfg.Hover&&p.Vision;
-        notice.Text=(p.Local?"本机处理":p.Vision?"云端图文（可能计费）":"云端文字（可能计费）")+
-            (dwell.Enabled?" · 悬停预读":" · 录音本地");
-        previewTip.SetToolTip(notice,dwell.Enabled&&p.Local?"悬停时在本机预处理，不上传录音或截图。":p.Local?"仅在提问时本机采集，不上传录音或截图。":"提问时将问题、相关对话和"+(p.Vision?"局部截图、文件片段及上下文":"提取文字及上下文")+"发到当前云端通道，可能产生费用。录音留在本机，可在设置中关闭图片发送。");
-        state.Text=p.Managed?"正在准备讲解…":!p.Local&&p.Key==""?"请在设置中填写密钥":"等待提问";
+        notice.Text=(p.Local?Locale.T("本机处理"):p.Vision?Locale.T("云端图文（可能计费）"):Locale.T("云端文字（可能计费）"))+
+            (dwell.Enabled?Locale.T(" · 悬停预读"):Locale.T(" · 录音本地"));
+        previewTip.SetToolTip(notice,dwell.Enabled&&p.Local?Locale.T("悬停时在本机预处理，不上传录音或截图。"):p.Local?Locale.T("仅在提问时本机采集，不上传录音或截图。"):Locale.T("提问时将问题、相关对话和")+(p.Vision?Locale.T("局部截图、文件片段及上下文"):Locale.T("提取文字及上下文"))+Locale.T("发到当前云端通道，可能产生费用。录音留在本机，可在设置中关闭图片发送。"));
+        state.Text=p.Managed?Locale.T("正在准备讲解…"):!p.Local&&p.Key==""?Locale.T("请在设置中填写密钥"):Locale.T("等待提问");
         if(!p.Managed||testing)return;
         try{
             await engine.Warm(p,ct);
-            if(!ct.IsCancellationRequested&&!busy)state.Text="准备就绪";
+            if(!ct.IsCancellationRequested&&!busy)state.Text=Locale.T("准备就绪");
         }catch(Exception e){if(!ct.IsCancellationRequested&&!busy)Fail(e);}
     }
     internal void SetTarget(Material m){
@@ -263,10 +281,10 @@ partial class Desk:Pane,IMessageFilter {
         var previewBytes=m?.PreviewImage??m?.Jpeg;
         if(previewBytes!=null)using(var ms=new MemoryStream(previewBytes))using(var img=Image.FromStream(ms))preview.Image=new Bitmap(img);
         preview.Cursor=previewBytes!=null?Cursors.Hand:Cursors.Default;
-        previewTip.SetToolTip(preview,previewBytes!=null?"点击查看原图 · 滚轮缩放 · 左键拖动":"未采集图片");
-        scope.Text=m?.Scope??"拖入文件或指向屏幕";
+        previewTip.SetToolTip(preview,previewBytes!=null?Locale.T("点击查看原图 · 滚轮缩放 · 左键拖动"):Locale.T("未采集图片"));
+        scope.Text=m?.Scope??Locale.T("拖入文件或指向屏幕");
         previewTip.SetToolTip(scope,scope.Text);
-        sourceHint.Text=m==null?ShortcutKeys.Format(cfg.Shortcuts[0])+"  指向提问":previewBytes==null?"已载入材料":"点击缩略图查看原图";
+        sourceHint.Text=m==null?ShortcutKeys.Format(cfg.Shortcuts[0])+Locale.T("  指向提问"):previewBytes==null?Locale.T("已载入材料"):Locale.T("点击缩略图查看原图");
         preview.Invalidate();
     }
     internal void ShowPicturePreview(){
@@ -277,28 +295,28 @@ partial class Desk:Pane,IMessageFilter {
     void Stop(){
         session?.Cancel();
         if(streaming){streaming=false;RenderAnswer();}
-        CancelHover();waitingSince=0;action.Cancel();voice?.Cancel();badge.Hide();mic.Text="语音提问";busy=false;state.Text="已停止";
+        CancelHover();waitingSince=0;action.Cancel();voice?.Cancel();badge.Hide();mic.Text=Locale.T("语音提问");busy=false;state.Text=Locale.T("已停止");
     }
-    void Clear(){Stop();voice?.Forget();SetTarget(null);question.Clear();answer.Text=help;delay.Text="";state.Text="等待提问";}
+    void Clear(){Stop();voice?.Forget();SetTarget(null);question.Clear();answer.Text=help;delay.Text="";state.Text=Locale.T("等待提问");}
     CancellationToken Begin(){
         Stop();voice?.Forget();action=new CancellationTokenSource();busy=true;
         firstText=submitted=playbackMs=-1;delay.Text="";return action.Token;
     }
     async void Open(string path){
         BindUI();
-        var ct=Begin();SetTarget(null);state.Text="正在读取…";var vision=cfg.Active.Vision;
+        var ct=Begin();SetTarget(null);state.Text=Locale.T("正在读取…");var vision=cfg.Active.Vision;
         try{
             var m=await Task.Run(()=>Reading.FromFile(path,vision),ct);
             if(ct.IsCancellationRequested)return;
-            SetTarget(m);answer.Text="材料已就绪。点击「语音提问」，或在下方输入问题。";question.Clear();state.Text="等你提问";busy=false;
+            SetTarget(m);answer.Text=Locale.T("材料已就绪。点击「语音提问」，或在下方输入问题。");question.Clear();state.Text=Locale.T("等你提问");busy=false;
         }catch(Exception e){if(!ct.IsCancellationRequested)Fail(e);}
     }
     internal static string PublicError(Exception error,Profile profile){
-        if(error is System.Net.Http.HttpRequestException)return "服务连接失败，请检查本机服务或网络。";
+        if(error is System.Net.Http.HttpRequestException)return Locale.T("服务连接失败，请检查本机服务或网络。");
         var message=error.Message;
         if((!string.IsNullOrEmpty(profile.Model)&&message.IndexOf(profile.Model,StringComparison.OrdinalIgnoreCase)>=0)
             ||System.Text.RegularExpressions.Regex.IsMatch(message,@"(?i)https?://|anthropic|claude|deepseek|openai|火山方舟|豆包|tokenhub|混元|千问|qwen|sensevoice|gpt-|bearer |sk-"))
-            return "当前通道暂时不可用，请在设置中检查接入详情。";
+            return Locale.T("当前通道暂时不可用，请在设置中检查接入详情。");
         return message;
     }
     void Fail(Exception e){
@@ -306,7 +324,7 @@ partial class Desk:Pane,IMessageFilter {
         if(testing)Console.WriteLine(e.GetType().Name+" "+e.Message+" "+e.StackTrace);
         action.Cancel();waitingSince=0;voice?.Cancel();
         streaming=false;
-        badge.Hide();mic.Text="语音提问";busy=false;state.Text="需要处理";
+        badge.Hide();mic.Text=Locale.T("语音提问");busy=false;state.Text=Locale.T("需要处理");
         if(voice.Listening)voice.Cancel();
         answer.Text=PublicError(e,cfg.Active);
         if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
@@ -328,30 +346,30 @@ partial class Desk:Pane,IMessageFilter {
         var ct=Begin();
         try{
             if(capture){SetTarget(null);question.Clear();}
-            state.Text=record?"正在听":"定位中…";
-            if(record)mic.Text="结束收音";
+            state.Text=record?Locale.T("正在听"):Locale.T("定位中…");
+            if(record)mic.Text=Locale.T("结束收音");
             Task<Material> grab;
             if(region!=null)grab=Task.Run(()=>Reading.Region(region,p.Vision));
             else if(capture)grab=Task.Run(()=>Reading.Capture(pos,p.Vision,cached),ct);
             else grab=Task.FromResult(target);
-            var input=record?voice.Listen():Task.FromResult(typed??"我指的这个是什么意思？");
+            var input=record?voice.Listen():Task.FromResult(typed??Locale.T("我指的这个是什么意思？"));
             // Prepare the reusable image prefix during dictation. No network
             // traffic until the question and the screen target are confirmed.
             Material m=await grab;
             if(ct.IsCancellationRequested)return;
             if(capture)SetTarget(m);
             if(record&&!input.IsCompleted){
-                badge.UpdateAt("正在听",pos,"本机收音",()=>voice.Listening?voice.Level:0);
+                badge.UpdateAt(Locale.T("正在听"),pos,Locale.T("本机收音"),()=>voice.Listening?voice.Level:0);
                 if(p.Vision&&m?.Jpeg!=null)_=Task.Run(()=>m.ImagePrefix(p.Claude),ct);
             }
             string q=await input;
             if(ct.IsCancellationRequested)return;
-            badge.Hide();mic.Text="语音提问";question.Text=q;
+            badge.Hide();mic.Text=Locale.T("语音提问");question.Text=q;
             long from=record?(voice.SpeechEndTicks>0?voice.SpeechEndTicks:Stopwatch.GetTimestamp()):pressed;
             var watch=Stopwatch.StartNew();
             if(cfg.Speak)voice.BeginAnswer();
-            state.Text="正在思考…";answer.Clear();streaming=true;
-            if(WindowState==FormWindowState.Minimized)badge.UpdateAt("正在思考",pos,"准备讲解");
+            state.Text=Locale.T("正在思考…");answer.Clear();streaming=true;
+            if(WindowState==FormWindowState.Minimized)badge.UpdateAt(Locale.T("正在思考"),pos,Locale.T("准备讲解"));
             var phrases=new Phrases(cfg.Tone.speaker<103,cfg.Tone.speaker>=103&&cfg.Tone.style!=3);bool silent=false;
             Action<string> enqueue=s=>{
                 if(!cfg.Speak||string.IsNullOrWhiteSpace(s))return;
@@ -361,7 +379,7 @@ partial class Desk:Pane,IMessageFilter {
             Action<string> speakText=s=>enqueue(MathText.Speak(s,true));
             string hist=history;
             var explanation=cfg.Explanation.Normalized();
-            var source=m??new Material{Scope="普通问答，没有提供截图或文件。"};
+            var source=m??new Material{Scope=Locale.T("普通问答，没有提供截图或文件。")};
             var chunks=new System.Collections.Concurrent.ConcurrentQueue<string>();
             var full=new System.Text.StringBuilder();
             bool painting=false;
@@ -370,7 +388,7 @@ partial class Desk:Pane,IMessageFilter {
                 painting=true;
                 try{
                     if(firstText<0){
-                        firstText=watch.ElapsedMilliseconds;state.Text="正在讲解";badge.Hide();
+                        firstText=watch.ElapsedMilliseconds;state.Text=Locale.T("正在讲解");badge.Hide();
                         ReportLatency();
                     }
                     while(chunks.TryDequeue(out var chunk)){
@@ -406,12 +424,12 @@ partial class Desk:Pane,IMessageFilter {
             streaming=false;RenderAnswer();
             phrases.Push("",speakText,true);badge.Hide();
             if(submitted<0&&cfg.Speak&&MathText.HasMath(answer.Text))enqueue(MathText.FormulaOnly(answer.Text));
-            history="上次提问："+Reading.Cut(q,350)+"\n上次讲解："+Reading.Cut(answer.Text,900);
+            history=Locale.T("上次提问：")+Reading.Cut(q,350)+Locale.T("\n上次讲解：")+Reading.Cut(answer.Text,900);
             if(cfg.Speak&&!silent&&submitted>=0)voice.Seal(answer.Text);
             ReportLatency();
-            state.Text=silent?"朗读不可用，请检查声音":"可继续追问";busy=false;
+            state.Text=silent?Locale.T("朗读不可用，请检查声音"):Locale.T("可继续追问");busy=false;
         }catch(Exception e){if(!ct.IsCancellationRequested){
-            Fail(e is OperationCanceledException?new Exception("回答超时，请重试。"):e);
+            Fail(e is OperationCanceledException?new Exception(Locale.T("回答超时，请重试。")):e);
         }}
     }
 }

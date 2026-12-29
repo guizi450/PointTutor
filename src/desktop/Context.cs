@@ -89,15 +89,15 @@ static partial class Reading {
         return h;
     }
     internal static async Task<Material> FromExplorer(ExplorerHit h,byte[] image,bool vision){
-        if(h.Blocked)throw new Exception("检测到密码输入框，已停止。");
+        if(h.Blocked)throw new Exception(Locale.T("检测到密码输入框，已停止。"));
         Material m=null;
         if(h.File!=null){
             try{m=await FromFile(h.File,vision);}
-            catch(Exception){m=new Material{Scope=Path.GetFileName(h.File)+" · 仅文件信息",Text="文件内容无法读取，不能推断内部细节。"};}
+            catch(Exception){m=new Material{Scope=Path.GetFileName(h.File)+Locale.T(" · 仅文件信息"),Text="文件内容无法读取，不能推断内部细节。"};}
         }
         if(m==null){
             var dir=ExplorerHit.Trail(h.Folder);
-            string heading=h.Child!=null?"文件夹 · "+h.Child:h.Address?"地址栏 · "+(string.IsNullOrWhiteSpace(h.Label)?dir:h.Label):h.Item!=null?"列表 · "+h.Item:"资源管理器 · "+dir;
+            string heading=h.Child!=null?Locale.T("文件夹 · ")+h.Child:h.Address?Locale.T("地址栏 · ")+(string.IsNullOrWhiteSpace(h.Label)?dir:h.Label):h.Item!=null?Locale.T("列表 · ")+h.Item:Locale.T("资源管理器 · ")+dir;
             m=new Material{Scope=heading,Text="只看到界面与目录信息，未读文件内容。"};
         }
         if(m.Jpeg==null && image!=null){
@@ -126,7 +126,7 @@ static partial class Reading {
                 summary+="工程共 "+nodes.Length+" 个节点。部分节点的数量："+string.Join("，",stats)+"。";
             }
             summary+="只读取了工程结构，没有渲染动画或检查所有参数。";
-            return new Material{Scope="Cavalry · "+f.Name+" · 工程摘要",Text=summary};
+            return new Material{Scope="Cavalry · "+f.Name+Locale.T(" · 工程摘要"),Text=summary};
         }catch{return null;}
     }
     internal static async Task<Material> FromFile(string file,bool vision){

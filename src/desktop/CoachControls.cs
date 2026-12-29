@@ -15,23 +15,23 @@ sealed class CoachGoal:Sheet {
     internal IntPtr Target {get;private set;}
     internal string Goal=>goalInput.Text.Trim();
     internal CoachGoal(bool local,string initial,ILessonAudio voice,Keys key)
-        :base(518,352,"实时陪练"){
+        :base(518,352,Locale.T("实时陪练")){
         input=voice;shortcut=key;
-        heading=Caption("这次想学什么？",26,72,460,28,12,true);
-        goalInput=Field("练习目标",initial,25,109,468,69,true);
+        heading=Caption(Locale.T("这次想学什么？"),26,72,460,28,12,true);
+        goalInput=Field(Locale.T("练习目标"),initial,25,109,468,69,true);
         goalInput.MaxLength=350;
-        status=Caption("例如：在 Houdini 里创建一个球体，教我给它上色。",26,182,465,28,10,false,Surface.Muted);
-        Caption("框选后讲第一步。点「做好了」时，重新截取同一区域。",26,211,468,41,10,false,Night.Dim);
-        Caption(local?"画面在本机处理。请避开密码等隐私信息，结束后清空记录。":
-            "选区、软件名和问答发往云端，可能计费。请避开隐私。",26,251,468,36,9.5f,false,local?Night.Dim:Surface.Warning);
-        dictate=ActionButton("说出目标",24,292,245,40,Dictate,false,"\uE720");
+        status=Caption(Locale.T("例如：在 Houdini 里创建一个球体，教我给它上色。"),26,182,465,28,10,false,Surface.Muted);
+        Caption(Locale.T("框选后讲第一步。点「做好了」时，重新截取同一区域。"),26,211,468,41,10,false,Night.Dim);
+        Caption(local?Locale.T("画面在本机处理。请避开密码等隐私信息，结束后清空记录。"):
+            Locale.T("选区、软件名和问答发往云端，可能计费。请避开隐私。"),26,251,468,36,9.5f,false,local?Night.Dim:Surface.Warning);
+        dictate=ActionButton(Locale.T("说出目标"),24,292,245,40,Dictate,false,"\uE720");
         pulseClock.Tick+=(s,e)=>{dictate.Pulse?.Frame(input.Level);dictate.Invalidate();};
-        ActionButton("取消",275,292,65,40,Close).Quiet=true;
-        ActionButton("框选并开始",349,292,144,40,Confirm,true,"\uE722");
+        ActionButton(Locale.T("取消"),275,292,65,40,Close).Quiet=true;
+        ActionButton(Locale.T("框选并开始"),349,292,144,40,Confirm,true,"\uE722");
         Shown+=(s,e)=>{
             bound=ShortcutKeys.Bind(Handle,GoalHotkey,shortcut);
             UpdateButton();
-            if(!bound)status.Text=ShortcutKeys.Format(shortcut)+" 已被占用，请点击「说出目标」或在设置中换键。";
+            if(!bound)status.Text=ShortcutKeys.Format(shortcut)+Locale.T(" 已被占用，请点击「说出目标」或在设置中换键。");
             goalInput.Focus();goalInput.SelectAll();
         };
         FormClosing+=(s,e)=>ReleaseInput();
@@ -63,37 +63,37 @@ sealed class CoachGoal:Sheet {
     }
     void Confirm(){
         if(listening){Dictate();return;}
-        if(Goal.Length==0){status.Text="请先输入或说出目标。";goalInput.Focus();return;}
+        if(Goal.Length==0){status.Text=Locale.T("请先输入或说出目标。");goalInput.Focus();return;}
         DialogResult=DialogResult.OK;
     }
     void UpdateButton(){
         pulseClock.Enabled=listening&&!finishing;
         dictate.Pulse=pulseClock.Enabled?new VoicePulse():null;
-        dictate.Text=(listening?"结束收音":"说出目标")+(bound?"    "+ShortcutKeys.Format(shortcut):"");
+        dictate.Text=(listening?Locale.T("结束收音"):Locale.T("说出目标"))+(bound?"    "+ShortcutKeys.Format(shortcut):"");
     }
     async void Dictate(){
         if(input==null||finishing)return;
         if(listening){
             finishing=true;
-            status.Text="正在识别…";
-            UpdateButton();dictate.Text="正在识别…";input.Finish();return;
+            status.Text=Locale.T("正在识别…");
+            UpdateButton();dictate.Text=Locale.T("正在识别…");input.Finish();return;
         }
         // A user can switch to the target app before pressing the goal key.
         Target=Reading.ActiveTarget();
-        heading.Text=(Target==IntPtr.Zero?"":Reading.TargetApp(Target)+"   /   ")+"这次想学什么？";
+        heading.Text=(Target==IntPtr.Zero?"":Reading.TargetApp(Target)+"   /   ")+Locale.T("这次想学什么？");
         if(Target!=IntPtr.Zero)Activate();
         listening=true;
         UpdateButton();
-        status.Text="正在听，说完稍停一下，或"+(bound?"再按 "+ShortcutKeys.Format(shortcut):"点击「结束收音」")+"。";
+        status.Text=Locale.T("正在听，说完稍停一下，或")+(bound?Locale.T("再按 ")+ShortcutKeys.Format(shortcut):Locale.T("点击「结束收音」"))+"。";
         try{
             string words=await input.Listen(false);
             if(!listening||IsDisposed||!Visible)return;
-            if(string.IsNullOrWhiteSpace(words)){status.Text="没听清，请重试或直接输入。";return;}
+            if(string.IsNullOrWhiteSpace(words)){status.Text=Locale.T("没听清，请重试或直接输入。");return;}
             goalInput.Text=words;
             goalInput.Focus();goalInput.SelectionStart=goalInput.TextLength;
-            status.Text="按 Enter 框选目标区域，Shift + Enter 换行。";
+            status.Text=Locale.T("按 Enter 框选目标区域，Shift + Enter 换行。");
         }
-        catch(Exception){if(listening&&!IsDisposed&&Visible)status.Text="没听清，请重试或直接输入。";}
+        catch(Exception){if(listening&&!IsDisposed&&Visible)status.Text=Locale.T("没听清，请重试或直接输入。");}
         finally{
             // Closing cancels recognition. Its continuation must not recreate controls during teardown.
             if(listening){
@@ -105,11 +105,11 @@ sealed class CoachGoal:Sheet {
 }
 
 sealed class LessonNotes:Sheet {
-    internal LessonNotes(string notes):base(528,468,"本轮记录"){
-        var log=Field("步骤与追问",notes,23,74,482,308,true);
+    internal LessonNotes(string notes):base(528,468,Locale.T("本轮记录")){
+        var log=Field(Locale.T("步骤与追问"),notes,23,74,482,308,true);
         log.ReadOnly=true;log.ScrollBars=ScrollBars.Vertical;
-        Caption("完成由你确认，结束陪练后清空。",24,400,318,41,10,false,Night.Dim);
-        ActionButton("返回",376,400,128,41,Close,true);
+        Caption(Locale.T("完成由你确认，结束陪练后清空。"),24,400,318,41,10,false,Night.Dim);
+        ActionButton(Locale.T("返回"),376,400,128,41,Close,true);
         Shown+=(s,e)=>{log.SelectionStart=log.TextLength;log.ScrollToCaret();};
     }
 }
@@ -173,17 +173,17 @@ sealed class CoachBar:Form {
         meterClock.Tick+=(s,e)=>meter.Frame(Meter?.Invoke()??0);
         VisibleChanged+=(s,e)=>meterClock.Enabled=Visible;
         Status=Title(16,29,278,23,9f,false,Night.Dim);
-        Notes=Key("记录",297,11,58,33);
-        fold=Key("收起",362,11,58,33);
-        Pause=Key("暂停",427,11,58,33);
-        End=Key("结束",492,11,55,33);
+        Notes=Key(Locale.T("记录"),297,11,58,33);
+        fold=Key(Locale.T("收起"),362,11,58,33);
+        Pause=Key(Locale.T("暂停"),427,11,58,33);
+        End=Key(Locale.T("结束"),492,11,55,33);
         Info=Title(24,57,514,54,10.5f,false,Color.White);
         Info.BackColor=Hardware.Display;
-        Back=Key("上一步",15,124,91,38);
-        Replay=Key("重讲",114,124,77,38);
-        Look=Key("重新框选",199,124,125,38,false,"\uE722");
-        Ask=Key("提问",332,124,98,38,false,"\uE720");
-        Next=Key("做好了",438,124,109,38,true,"\uE73E");
+        Back=Key(Locale.T("上一步"),15,124,91,38);
+        Replay=Key(Locale.T("重讲"),114,124,77,38);
+        Look=Key(Locale.T("重新框选"),199,124,125,38,false,"\uE722");
+        Ask=Key(Locale.T("提问"),332,124,98,38,false,"\uE720");
+        Next=Key(Locale.T("做好了"),438,124,109,38,true,"\uE73E");
         fold.Click+=(s,e)=>Fold(!IsFolded);
         Surface.Clip(this,U(15));
     }
@@ -193,7 +193,7 @@ sealed class CoachBar:Form {
         Height=U(compact?56:176);
         Top=Math.Min(work.Bottom-Height,Math.Max(work.Top,bottom>work.Top+work.Height/2?bottom-Height:Top));
         foreach(var item in new Control[]{Info,Back,Replay,Look,Ask,Next})item.Visible=!compact;
-        fold.Text=compact?"展开":"收起";
+        fold.Text=compact?Locale.T("展开"):Locale.T("收起");
         Surface.Clip(this,U(15));
         Invalidate();
     }

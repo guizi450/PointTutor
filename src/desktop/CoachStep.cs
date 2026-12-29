@@ -77,14 +77,14 @@ sealed class Lesson {
     void Confirm(){
         if(!Active)return;
         Last.Confirmed=DateTime.Now.ToString("HH:mm");
-        journal.Add("第 "+Count+" 步  ·  "+Last.Confirmed+"  你已确认完成");
+        journal.Add(Locale.T("第 ")+Count+Locale.T(" 步  ·  ")+Last.Confirmed+Locale.T("  你已确认完成"));
     }
     internal void Back(){
         if(!CanBack)return;
         if(Active)steps.RemoveAt(Count-1);
         Last.Confirmed=null;Adjusting=false;
         Finished=false;
-        journal.Add("回到第 "+Count+" 步");
+        journal.Add(Locale.T("回到第 ")+Count+Locale.T(" 步"));
     }
     bool Installation=>Regex.IsMatch(Goal,@"安装|重装|卸载|install",RegexOptions.IgnoreCase);
     internal bool Adjusting {get;private set;}
@@ -92,12 +92,12 @@ sealed class Lesson {
         var b=new StringBuilder();
         for(int i=Math.Max(0,Count-8);i<Count;i++){
             var step=steps[i];
-            b.AppendLine((step.Confirmed!=null?"学生已确认":"待核对")+" 第"+(i+1)+"步："+step.Instruction);
+            b.AppendLine((step.Confirmed!=null?Locale.T("学生已确认"):Locale.T("待核对"))+Locale.T(" 第")+(i+1)+Locale.T("步：")+step.Instruction);
             if(i==Count-1)foreach(var qa in step.Questions.Skip(Math.Max(0,step.Questions.Count-2)))b.AppendLine(qa);
         }
         if(question==""&&Count==0&&Installation)
             b.AppendLine("安装前检查：如果画面是组件选择页，第一步只能核对已勾选的可选组件，尤其是清理或卸载选项（Cleanup 等），引用原文，提醒确认是否需要。不能把清理当成必选。只问是否需要清理，不得提及后续按钮或更改勾选。");
-        bool review=Regex.IsMatch(Current,@"^(?:请|先|首先|你先|请先)?(?:核对|确认|查看|检查|阅读|看一下)");
+        bool review=Regex.IsMatch(Current,@"^(?:请|先|首先|你先|请先)?(?:核对|确认|查看|检查|阅读|看一下)|^(?:Please |First,? )?(?:check|confirm|review|inspect|read|verify)\b",RegexOptions.IgnoreCase);
         if(question!="")b.AppendLine("学生追问："+question+"\n本轮任务：仅答疑，输出【答疑】和一句话。");
         else b.AppendLine(Count==0?"本轮任务：根据当前画面和上述要求，输出【下一步】和一句具体指导。":
             reselect?"本轮任务：重新框选，结合新图用【调整】讲当前一步，不推进。":
@@ -107,42 +107,45 @@ sealed class Lesson {
     }
     internal string Apply(string raw,string question,bool reselect=false){
         var match=Regex.Match(raw.Replace("**","").Trim(),@"^【(下一步|调整|完成|答疑)】\s*([^\r\n【]+)");
-        if(!match.Success)throw new InvalidOperationException("无法读取陪练回复。");
+        if(!match.Success)throw new InvalidOperationException(Locale.T("无法读取陪练回复。"));
         string kind=match.Groups[1].Value;
         string text=Regex.Replace(match.Groups[2].Value.Trim(),@"\s+"," ");
         var split=Regex.Match(text,@"[。！？；;]|[，,]\s*(?:确认(?:无误)?后|准备点击|然后|接着|再去|下一步|最后|再(?=按|点|选|输|把|打)|鼠标移到|将鼠标移|把鼠标移)|→|->");
-        if(split.Success)text=text.Substring(0,split.Index)+(split.Value=="？"?"？":"。");
+        if(Locale.English){
+            var sentence=Regex.Match(text,@"[.!?](?=\s)");
+            if(sentence.Success)text=text.Substring(0,sentence.Index+1);
+        }else if(split.Success)text=text.Substring(0,split.Index)+(split.Value=="？"?"？":"。");
         if(question==""&&Installation&&Count==0&&kind=="下一步"){
             // If a small model jumps straight to installation, require a review first.
-            if(Regex.IsMatch(text,@"(?:点击?|按下?|选择|执行|开始)[“「\s]*(?:\bInstall\b|安装|卸载|清理|删除)",RegexOptions.IgnoreCase))
-                text="先核对已选组件，确认是否需要清理或覆盖已有内容。";
+            if(Regex.IsMatch(text,@"(?:点击?|按下?|选择|执行|开始|click|press|select|run|start)[“「\s]*(?:\bInstall\b|Uninstall|Cleanup|Delete|安装|卸载|清理|删除)",RegexOptions.IgnoreCase))
+                text=Locale.T("先核对已选组件，确认是否需要清理或覆盖已有内容。");
         }
-        if(text.Length<2||text.Length>72||text.StartsWith("{")||text.Contains((char)96))throw new InvalidOperationException();
+        if(text.Length<2||text.Length>(Locale.English?180:72)||text.StartsWith("{")||text.Contains((char)96))throw new InvalidOperationException();
         if(question!=""){
             if(!Active||kind!="答疑")throw new InvalidOperationException();
-            string qa="问："+question+"\r\n答："+text;
+            string qa=Locale.T("问：")+question+Locale.T("\r\n答：")+text;
             Last.Questions.Add(qa);journal.Add(qa);
         }else if(kind=="答疑"||kind=="完成"&&(!Active||reselect)){
             throw new InvalidOperationException();
         }else if(kind=="完成"){
             Confirm();Finished=true;Adjusting=false;
-            journal.Add("本轮小结  ·  "+text);
+            journal.Add(Locale.T("本轮小结  ·  ")+text);
         }else{
             Adjusting=kind=="调整"||Active&&(reselect||Current==text);
             if(Adjusting&&Active){
                 Last.Instruction=text;
-                journal.Add("第 "+Count+" 步调整  ·  "+text);
+                journal.Add(Locale.T("第 ")+Count+Locale.T(" 步调整  ·  ")+text);
             }else{
                 Confirm();
                 steps.Add(new Entry{Instruction=text});
-                journal.Add("第 "+Count+" 步  ·  "+text);
+                journal.Add(Locale.T("第 ")+Count+Locale.T(" 步  ·  ")+text);
             }
         }
         return text;
     }
     internal string Notes(){
-        string status=Finished?"已结束":Active?"正在练习第 "+Count+" 步":"等待下一步";
-        return Goal+"\r\n已确认 "+Confirmed+" 步    ·    "+status+"\r\n\r\n"+string.Join("\r\n\r\n",journal);
+        string status=Finished?Locale.T("已结束"):Active?Locale.T("正在练习第 ")+Count+Locale.T(" 步"):Locale.T("等待下一步");
+        return Goal+Locale.T("\r\n已确认 ")+Confirmed+Locale.T(" 步    ·    ")+status+"\r\n\r\n"+string.Join("\r\n\r\n",journal);
     }
     internal void Clear(){Goal="";steps.Clear();journal.Clear();Finished=Adjusting=false;}
 }

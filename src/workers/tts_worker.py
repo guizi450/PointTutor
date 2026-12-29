@@ -6,10 +6,11 @@ sys.path.insert(0,str(base/'py'))
 from tempo_audio import Tempo,AdaptiveLead
 
 def pieces(text,limit=110):
-    text=re.sub(r'https?://\S+','链接',text)
-    text=re.sub(r'(\d+(?:\.\d+)?)\s*%',r'百分之\1',text)
-    text=re.sub(r'(?<=\d)\.(\d+)',lambda m:'点'+m[1].translate(str.maketrans('0123456789','零一二三四五六七八九')),text)
-    text=text.replace('`','').replace('\n','。').strip()
+    english=os.environ.get('POINTTUTOR_UI_LANGUAGE')=='en'
+    text=re.sub(r'https?://\S+','link' if english else '链接',text)
+    text=re.sub(r'(\d+(?:\.\d+)?)\s*%',r'\1 percent' if english else r'百分之\1',text)
+    if not english:text=re.sub(r'(?<=\d)\.(\d+)',lambda m:'点'+m[1].translate(str.maketrans('0123456789','零一二三四五六七八九')),text)
+    text=text.replace('`','').replace('\n','. ' if english else '。').strip()
     while text:
         n=min(len(text),limit)
         if n<len(text):

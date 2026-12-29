@@ -73,9 +73,11 @@ sealed class ReaderVoice:IDisposable {
     internal Action TestStreamDone {get;set;}
     internal void Start(){
         string home=ProjectPaths.Root;
-        var psi=new ProcessStartInfo(ProjectPaths.Python,"-u \""+Path.Combine(ProjectPaths.Workers,"tts_worker.py")+"\""){
+        var python=ProjectPaths.Python;if(string.IsNullOrWhiteSpace(python)){Unavailable=true;return;}
+        var psi=new ProcessStartInfo(python,"-u \""+Path.Combine(ProjectPaths.Workers,"tts_worker.py")+"\""){
             WorkingDirectory=home,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true
         };
+        psi.EnvironmentVariables["POINTTUTOR_UI_LANGUAGE"]=Locale.English?"en":"zh";
         try{
             worker=new Process{StartInfo=psi,EnableRaisingEvents=true};
             worker.Exited+=(s,e)=>{Unavailable=true;Ready=false;};

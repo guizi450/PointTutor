@@ -53,7 +53,7 @@ sealed class SoftButton:Button {
         Hardware.Under(g,this);
         float k=DeviceDpi/96f;
         var rect=new RectangleF(1,1,Width-2,Height-2);
-        bool transport=Parent is Desk&&(Primary||Text=="重听"||Text=="停止");
+        bool transport=Parent is Desk&&(Primary||Text==Locale.T("重听")||Text==Locale.T("停止"));
         if(Quiet&&Primary){
             Hardware.Key(g,rect,8*k,true,hot||Focused&&ShowFocusCues);
             Surface.Dot(g,20*k,Height/2f,4*k,Hardware.Orange);
@@ -66,7 +66,7 @@ sealed class SoftButton:Button {
         const TextFormatFlags flags=TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
         if(Pulse!=null){
             Pulse.Draw(g,Width*.31f,Height*.5f,Math.Min(k,Width/235f),.78f,true);
-            TextRenderer.DrawText(g,"结束收音",Font,new Rectangle(Width*59/100,0,Width*38/100,Height),c,flags|TextFormatFlags.HorizontalCenter);
+            TextRenderer.DrawText(g,Locale.T("结束收音"),Font,new Rectangle(Width*59/100,0,Width*38/100,Height),c,flags|TextFormatFlags.HorizontalCenter);
             return;
         }
         int tw=Math.Min(room,TextRenderer.MeasureText(g,Text,Font,new Size(3000,Height),TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix).Width);
@@ -75,7 +75,7 @@ sealed class SoftButton:Button {
             float y=Height/2f,mid=x+8*k;
             Hardware.Well(g,mid,y,Math.Min(14*k,Height*.36f));
             if(Primary)Surface.Dot(g,mid,y,8*k,Hardware.Orange);
-            else if(Text=="停止")g.FillRectangle(Brushes.DimGray,mid-5*k,y-5*k,10*k,10*k);
+            else if(Text==Locale.T("停止"))g.FillRectangle(Brushes.DimGray,mid-5*k,y-5*k,10*k,10*k);
             else g.FillPolygon(Brushes.DimGray,new[]{new PointF(mid-3*k,y-6*k),new PointF(mid+6*k,y),new PointF(mid-3*k,y+6*k)});
             x+=icon+3;
         }
@@ -156,18 +156,18 @@ sealed class Welcome:Control {
         }
         const TextFormatFlags align=TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter;
         using(var font=Pane.Face(h<85?10.5f:12,true))
-            TextRenderer.DrawText(g,"想了解屏幕上的哪一处？",font,new Rectangle(0,y-(int)(25*k),Width,(int)(27*k)),Night.Ink,align);
+            TextRenderer.DrawText(g,Locale.T("想了解屏幕上的哪一处？"),font,new Rectangle(0,y-(int)(25*k),Width,(int)(27*k)),Night.Ink,align);
         using(var font=Pane.Face(9.5f))
             TextRenderer.DrawText(g,Text,font,new Rectangle(0,y+(int)(3*k),Width,(int)(24*k)),Night.Dim,align);
     }
 }
 sealed class Ribbon:Panel {
     double phase,energy;
-    string caption="准备就绪";
+    string caption=Locale.T("准备就绪");
     bool listening,speaking,working;
     public Ribbon(){DoubleBuffered=true;ResizeRedraw=true;BackColor=Night.Base;AccessibleRole=AccessibleRole.Graphic;}
     public void Frame(string title,int level,bool input,bool busy){
-        string next=input?"正在听":level>=0?"正在朗读":title;
+        string next=input?Locale.T("正在听"):level>=0?Locale.T("正在朗读"):title;
         if(next!=caption){caption=next;AccessibleName=caption;}
         listening=input;speaking=level>=0;working=busy;
         double target=Math.Max(0,level)/100d;
@@ -203,7 +203,7 @@ sealed class Ribbon:Panel {
         Night.Plate(g,new RectangleF(1,1,Width-2,h-2),radius,Night.Hex(0x454646),Color.White);
         Surface.Tint(g,new RectangleF(4,4,Width-8,h-8),radius-2,Night.Hex(0x1b1c1d),Night.Hex(0x08090a),Color.Black,61f);
         float left=24*k,cy=h*.5f;
-        string status=listening?"LISTEN":speaking?"SPEAK":working?"THINK":caption=="已停止"?"STOP":caption.Contains("需要")||caption.Contains("密钥")||caption.Contains("失败")?"CHECK":caption.StartsWith("正在")?"WAIT":"READY";
+        string status=listening?"LISTEN":speaking?"SPEAK":working?"THINK":caption==Locale.T("已停止")?"STOP":caption.Contains(Locale.T("需要"))||caption.Contains(Locale.T("密钥"))||caption.Contains(Locale.T("失败"))?"CHECK":caption.StartsWith(Locale.T("正在"))?"WAIT":"READY";
         float step=Math.Min(Width*.34f/(status.Length*6),Math.Min(h*.045f,6*k));
         if(h>108*k){
             Surface.Dot(g,left+3*k,20*k,3*k,Hardware.Orange);

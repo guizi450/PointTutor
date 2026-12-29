@@ -15,7 +15,7 @@ partial class Desk {
     Rectangle readingBox,inputBox,voiceBand;
     readonly Timer frames=new Timer();
     readonly Timer reflow=new Timer{Interval=105};
-    static readonly string[] styles={"自然对话","活泼分享","耐心讲解","原声"};
+    static readonly string[] styles={Locale.T("自然对话"),Locale.T("活泼分享"),Locale.T("耐心讲解"),Locale.T("原声")};
     SoftButton Chip(string text,Action action,string icon="",bool primary=false,bool quiet=false,bool arrow=false,Control host=null){
         var b=Put(new SoftButton{Text=text,IconText=icon,Primary=primary,Arrow=arrow,Quiet=quiet,Font=Typefaces.Medium(primary?11:10)},0,0,120,36,host);
         b.Click+=(s,e)=>action();return b;
@@ -39,8 +39,8 @@ partial class Desk {
         readonly int size;
         bool hover,folderPress;
         internal LocalItem(int pixels,Action open){
-            folder=open;size=pixels;ToolTipText="点击右侧文件夹打开本地模型目录";
-            AccessibleDescription="右侧文件夹按钮打开模型目录";
+            folder=open;size=pixels;ToolTipText=Locale.T("点击右侧文件夹打开本地模型目录");
+            AccessibleDescription=Locale.T("右侧文件夹按钮打开模型目录");
         }
         internal Rectangle FolderArea=>new Rectangle(Math.Min(Width,Owner==null?Width:Owner.ClientSize.Width-Bounds.Left)-size,0,size,Height);
         protected override void OnMouseMove(MouseEventArgs e){
@@ -99,8 +99,8 @@ partial class Desk {
     // text to the collapsed button, tooltips or usage history.
     internal static string ModelOption(Profile p){
         string model=p.Index==0?"Qwen3-VL 4B":
-            string.IsNullOrWhiteSpace(p.Model)?"未配置":p.Model.Trim();
-        string provider=p.Managed?"":p.Name.Split('·')[0].Trim()+"  /  ";
+            string.IsNullOrWhiteSpace(p.Model)?Locale.T("未配置"):p.Model.Trim();
+        string provider=p.Managed?"":p.DisplayName.Split('·')[0].Trim()+"  /  ";
         return p.Alias+"     "+provider+model.Replace('\r',' ').Replace('\n',' ').Replace('\t',' ');
     }
     // Display order is independent of the profile IDs used for credentials.
@@ -136,13 +136,13 @@ partial class Desk {
     void SyncTone(){
         int id=cfg.Tone.speaker;
         voices.Text=TonePanel.NameOf(id).Split('·')[0].Trim();
-        voices.AccessibleName="音色 · "+TonePanel.NameOf(id);
-        moods.Text=id>=103?styles[cfg.Tone.style]:"固定";
-        moods.AccessibleName="语气 · "+moods.Text;
+        voices.AccessibleName=Locale.T("音色 · ")+TonePanel.NameOf(id);
+        moods.Text=id>=103?styles[cfg.Tone.style]:Locale.T("固定");
+        moods.AccessibleName=Locale.T("语气 · ")+moods.Text;
         rates.Text=(cfg.Tone.speed/100.0).ToString("0.0#")+"×";
-        rates.AccessibleName="朗读倍速 · "+rates.Text;
-        previewTip.SetToolTip(voices,TonePanel.NameOf(id)+" · 点击切换音色");
-        previewTip.SetToolTip(moods,id<103?"切换到自然系列可调语气":"选择朗读语气");
+        rates.AccessibleName=Locale.T("朗读倍速 · ")+rates.Text;
+        previewTip.SetToolTip(voices,TonePanel.NameOf(id)+Locale.T(" · 点击切换音色"));
+        previewTip.SetToolTip(moods,id<103?Locale.T("切换到自然系列可调语气"):Locale.T("选择朗读语气"));
     }
     void ChangeTone(Action<VoiceChoice> select){
         var t=cfg.Tone.Copy();select(t);t.latencyRevision=2;
@@ -154,16 +154,16 @@ partial class Desk {
     void VoiceMenu(){
         ShowChoices(voices,add=>{
             foreach(var p in TonePanel.QwenPicks){
-                add(p.name+"    ·    自然",cfg.Tone.speaker==p.id,
+                add(p.name+Locale.T("    ·    自然"),cfg.Tone.speaker==p.id,
                     ()=>ChangeTone(t=>{t.speaker=p.id;if(p.id>=103)t.pitch=0;}));
             }
-            add("全部音色与调音…",false,ConfigureTone);
+            add(Locale.T("全部音色与调音…"),false,ConfigureTone);
         });
     }
     void MoodMenu(){
         ShowChoices(moods,add=>{
             if(cfg.Tone.speaker<103){
-                add("使用温柔女声调节语气",false,()=>ChangeTone(t=>{t.speaker=103;t.pitch=0;}));return;
+                add(Locale.T("使用温柔女声调节语气"),false,()=>ChangeTone(t=>{t.speaker=103;t.pitch=0;}));return;
             }
             foreach(var name in styles){
                 int id=Array.IndexOf(styles,name);
@@ -175,7 +175,7 @@ partial class Desk {
         ShowChoices(rates,add=>{
             foreach(int value in new[]{100,110,120,125,150,175,200,250,300,400,500})
                 add((value/100d).ToString("0.0#")+"×",value==cfg.Tone.speed,()=>ChangeTone(t=>t.speed=value));
-            add("精细调节…",false,ConfigureTone);
+            add(Locale.T("精细调节…"),false,ConfigureTone);
         });
     }
     int Px(int units)=>(int)Math.Round(units*DeviceDpi/96.0);
@@ -201,8 +201,8 @@ partial class Desk {
             if(waitingSince==0)level=voice?.Level??-1;
             frames.Interval=waitingSince>0?25:level>=0||input||busy?32:100;
             tryVoice.Enabled=!busy;
-            var fallback=cfg.Tone.speaker>=103&&voice.OutputStatus.Contains("回退");
-            ribbon.Frame(fallback&&!busy&&level<0?"已切换至备用声音":state.Text,level,input,busy);
+            var fallback=cfg.Tone.speaker>=103&&voice.OutputStatus.Contains(Locale.T("回退"));
+            ribbon.Frame(fallback&&!busy&&level<0?Locale.T("已切换至备用声音"):state.Text,level,input,busy);
         };
         frames.Interval=100;if(!testing)frames.Start();
         Disposed+=(s,e)=>{frames.Dispose();reflow.Dispose();previewTip.Dispose();};

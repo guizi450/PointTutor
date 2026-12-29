@@ -13,7 +13,8 @@ with contextlib.redirect_stdout(sys.stderr):
     model=FasterQwen3TTS.from_pretrained(str(weights),device="cuda",dtype=torch.bfloat16,attn_implementation="sdpa",backend="torch",local_files_only=True,max_seq_len=1024)
     model.warmup(prefill_len=100)
     # Warm the audio decoder too, so the first user sentence is not the cold one.
-    for _ in model.generate_custom_voice_streaming(text="你好，我们开始吧。",language="Chinese",speaker="Serena",chunk_size=2):pass
+    english=os.environ.get("POINTTUTOR_UI_LANGUAGE")=="en"
+    for _ in model.generate_custom_voice_streaming(text="Hello, let us begin." if english else "你好，我们开始吧。",language="English" if english else "Chinese",speaker="Ryan" if english else "Serena",chunk_size=2):pass
 jobs=queue.Queue()
 cancelled=-1
 def receive():
@@ -32,6 +33,11 @@ def direction(job):
     text=job['text'].rstrip()
     style=job.get("style",0)
     if style==3:return ""
+    if os.environ.get("POINTTUTOR_UI_LANGUAGE")=="en":
+        mood=("Speak conversationally and clearly, as if sitting beside a learner.",
+              "Speak brightly, with curiosity and natural emphasis.",
+              "Speak patiently, allowing a little time for concepts and numbers.")[style]
+        return mood+(" Let your voice rise naturally at the question." if text.endswith("?") else " Use natural pauses and a relaxed cadence.")
     mood=(
         "像坐在朋友旁边，指着屏幕轻松聊天。声音松弛、有温度，熟悉的部分自然带过，关键的词略重一点。",
         "像发现了一个有意思的小窍门，带着笑意，轻快、有好奇心地分享。重点有明显的轻重变化。",
