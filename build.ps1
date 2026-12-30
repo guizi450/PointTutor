@@ -1,4 +1,4 @@
-param([switch]$Tests,[string]$Output="PointTutor.exe")
+param([ValidateSet('Community','Review','GitHub')][string]$Edition='Community',[switch]$Tests,[string]$Output="PointTutor.exe")
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $fx = "C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8"
@@ -50,6 +50,16 @@ if($parent -ne $PSScriptRoot){
 }
 $config='<?xml version="1.0" encoding="utf-8"?><configuration><runtime><AppContextSwitchOverrides value="Switch.System.Net.DontEnableSchUseStrongCrypto=false;Switch.System.Net.DontEnableSystemDefaultTlsVersions=false"/><assemblyBinding xmlns="urn:schemas-microsoft-com:asm.v1"><probing privatePath="'+$probe+'"/></assemblyBinding></runtime></configuration>'
 [IO.File]::WriteAllText($outputPath+'.config',$config,[Text.UTF8Encoding]::new($false))
+if($Edition -ne 'Community'){$options+='/define:GITHUB_BUILD'}
+if($Edition -eq 'GitHub'){
+    $origin=$env:POINTTUTOR_GITHUB_ORIGIN
+    if($origin -cnotmatch '\Ahttps://[a-z0-9.-]+\.app\.tcloudbase\.com/pointtutor\z'){throw 'Set POINTTUTOR_GITHUB_ORIGIN to the public CloudBase HTTPS endpoint.'}
+    $generated=Join-Path $PSScriptRoot 'artifacts/GitHubBuild.cs'
+    New-Item -ItemType Directory -Path (Split-Path $generated) -Force | Out-Null
+    ('namespace PointTutor { internal static class GitHubBuild { internal const string Endpoint="'+$origin+'"; }}') | Set-Content $generated -Encoding utf8
+    $files+=$generated
+    $options+='/define:GITHUB_LIVE'
+}
 dotnet $cc /nologo /noconfig /nostdlib+ /langversion:latest /optimize+ /platform:x64 /utf8output /codepage:65001 /resource:src\desktop\PointTutor.ico,PointTutor.ico @refs @options @files
 if ($LASTEXITCODE) {throw 'Build failed'}
 if (!$Tests -and $Output -eq 'PointTutor.exe') {

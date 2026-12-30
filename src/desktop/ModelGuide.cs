@@ -48,13 +48,13 @@ sealed class ModelGuide:Form {
         }
         Card(84,T("本地看屏","Local vision")+"   /   Qwen3-VL 4B","vision",
             "Qwen3VL-4B-Instruct-Q4_K_M.gguf  +  mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf\n"+T("还需 llama.cpp 运行库。可用开始菜单「可选模型安装」选 1。","Requires llama.cpp. Use Start > Optional Model Setup > 1."),
-            "https://modelscope.cn/models/Qwen/Qwen3-VL-4B-Instruct-GGUF","https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF");
+            "https://modelscope.cn/models/Qwen/Qwen3-VL-4B-Instruct-GGUF/files","https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF");
         Card(228,T("麦克风识别","Voice input")+"   /   SenseVoiceSmall","asr",
             T("解压后将模型改名为 model.int8.onnx，和 tokens.txt 放入上方目录。可用「可选模型安装」选 2 安装模型和 Python 依赖。","Extract model.int8.onnx and tokens.txt here. Use Optional Model Setup > 2 for model files and Python dependencies."),
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09.tar.bz2");
         Card(372,T("自然朗读","Natural voice")+"   /   Qwen3-TTS 1.7B CustomVoice","qwen-tts",
             T("下载完整模型，保留目录结构。需要兼容的 NVIDIA 显卡和独立语音环境，详见安装说明。","Download the entire model with subfolders. Requires a compatible NVIDIA GPU and a separate speech environment. See setup instructions."),
-            "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice");
+            "https://modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/files","https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice");
         Link(panel,T("详细安装说明","Setup instructions"),en?"https://github.com/guizi450/PointTutor#3-configure-models":"https://github.com/guizi450/PointTutor/blob/main/README.zh.md",22,523,192);
         var close=new Button{Text=T("关闭","Close"),Bounds=new Rectangle(412,519,100,37),DialogResult=DialogResult.Cancel};
         close.Click+=(s,e)=>Close();

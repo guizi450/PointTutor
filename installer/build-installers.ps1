@@ -1,4 +1,4 @@
-﻿param([string]$InnoCompiler)
+﻿param([string]$InnoCompiler,[ValidateSet('Community','Review','GitHub')][string]$Edition='Community')
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -15,10 +15,14 @@ if(!(Test-Path -LiteralPath $language)){
   Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/jrsoftware/issrc/6ef32198ef1f7b7b375cd4b6b90896c2a58eb4c2/Files/Languages/ChineseSimplified.isl' -OutFile $language -TimeoutSec 60
 }
 if((Get-FileHash -LiteralPath $language).Hash -ne $expected){throw 'Chinese translation file hash mismatch.'}
-.\build.ps1
+.\build.ps1 -Edition $Edition
+$flags=@()
+if($Edition -ne 'Community'){$flags+='/DGitHubStats=1'}
+if($Edition -eq 'GitHub'){$flags+="/DStatsOrigin=$env:POINTTUTOR_GITHUB_ORIGIN"}
+if($Edition -eq 'Review'){$flags+='/DReview=1'}
 if($LASTEXITCODE){throw 'Application build failed'}
-& $InnoCompiler /Q installer/setup.iss
+& $InnoCompiler /Q @flags installer/setup.iss
 if($LASTEXITCODE){throw 'English installer build failed'}
-& $InnoCompiler /Q /DChineseFirst=1 installer/setup.iss
+& $InnoCompiler /Q @flags /DChineseFirst=1 installer/setup.iss
 if($LASTEXITCODE){throw 'Chinese installer build failed'}
 Get-ChildItem -LiteralPath 'artifacts/releases' -File -Filter '*.exe' | Select Name,Length

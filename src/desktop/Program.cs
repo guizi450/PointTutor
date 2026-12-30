@@ -34,7 +34,7 @@ class Program {
                 }
                 using(var prefs=new Settings(Config.Defaults()[3])){
                     if(prefs.SelectedEnglish!=expected||!prefs.Controls.OfType<ChoiceBox>().Any(c=>c.Items.Contains("English")&&c.Items.Contains("简体中文")))throw new Exception("Language setting");
-                    if(prefs.Controls.Cast<Control>().Any(c=>c.Text.Contains("匿名统计")))throw new Exception("Unexpected analytics");
+                    if(prefs.Controls.Cast<Control>().Any(c=>c.Name=="GitHubStats")!=TelemetryClient.ShowChoice)throw new Exception("Edition mismatch");
                 }
                 Environment.ExitCode=0;
             }catch{Environment.ExitCode=1;}
@@ -50,7 +50,8 @@ class Program {
         }
         using(var mutex=new Mutex(true,@"Local\PointTutor.OpenSource.Desktop",out bool first)){
             if(!first){MessageBox.Show(Locale.T("指尖课堂已在运行。请在主窗口底部查看快捷键。"));return;}
-            Application.Run(new Desk());
+            TelemetryClient.Launch();
+            try{Application.Run(new Desk());}finally{TelemetryClient.Current?.End();}
         }
         if(Locale.RestartRequested)try{Process.Start(new ProcessStartInfo(Application.ExecutablePath){UseShellExecute=true});}catch{}
     }
@@ -137,7 +138,7 @@ partial class Desk:Pane,IMessageFilter {
         expand=Chip(Locale.T("展开讲解"),ExpandAnswer,"\uE740",quiet:true);
         readFormula=Chip(Locale.T("读公式"),()=>{
             var words=MathText.FormulaOnly(answer.Text);
-            if(words!=""&&voice!=null){waitingSince=0;voice.Silence();voice.Say(words);}
+            if(words!=""&&voice!=null){waitingSince=0;TelemetryClient.Current?.Record("feature_used","formula");voice.Silence();voice.Say(words);}
         });
         readFormula.Visible=false;
         structure=Chip(Locale.T("结构：")+cfg.Explanation.ShortName,ConfigureStructure,arrow:true);
@@ -152,7 +153,7 @@ partial class Desk:Pane,IMessageFilter {
         question.GotFocus+=(s,e)=>Invalidate();question.LostFocus+=(s,e)=>Invalidate();
         send=Chip(Locale.T("发送"),Typed,"\uE724");send.ForeColor=Night.Ink;
         mic=Chip(Locale.T("语音提问"),()=>Start(false,true),"\uE720",primary:true);
-        replay=Chip(Locale.T("重听"),()=>{if(!streaming&&answer.Text!=help&&answer.Text!=""&&voice!=null){waitingSince=0;voice.Repeat(answer.Text);}},"\uE72C");
+        replay=Chip(Locale.T("重听"),()=>{if(!streaming&&answer.Text!=help&&answer.Text!=""&&voice!=null){waitingSince=0;TelemetryClient.Current?.Record("feature_used","replay");voice.Repeat(answer.Text);}},"\uE72C");
         halt=Chip(Locale.T("停止"),Stop,"\uE71A");
         speak=Put(new Switch{Text=Locale.T("自动朗读"),Checked=cfg.Speak,Font=Face(9.5f)},0,0,110,40);
         speak.CheckedChanged+=(s,e)=>{cfg.Speak=speak.Checked;if(!cfg.Speak){waitingSince=0;voice?.Silence();}Save();};
@@ -324,6 +325,7 @@ partial class Desk:Pane,IMessageFilter {
         try{
             var m=await Task.Run(()=>Reading.FromFile(path,vision),ct);
             if(ct.IsCancellationRequested)return;
+            TelemetryClient.Current?.Record("feature_used","file");
             SetTarget(m);answer.Text=Locale.T("材料已就绪。点击「语音提问」，或在下方输入问题。");question.Clear();state.Text=Locale.T("等你提问");busy=false;
         }catch(Exception e){if(!ct.IsCancellationRequested)Fail(e);}
     }
@@ -382,6 +384,9 @@ partial class Desk:Pane,IMessageFilter {
             if(ct.IsCancellationRequested)return;
             badge.Hide();mic.Text=Locale.T("语音提问");question.Text=q;
             long from=record?(voice.SpeechEndTicks>0?voice.SpeechEndTicks:Stopwatch.GetTimestamp()):pressed;
+            TelemetryClient.Current?.Record("feature_used",record?"voice":typed!=null?"text":capture?"pointer":"followup");
+            if(region!=null)TelemetryClient.Current?.Record("feature_used","region");
+            else if(record)TelemetryClient.Current?.Record("feature_used",capture?"pointer":"followup");
             var watch=Stopwatch.StartNew();
             if(cfg.Speak)voice.BeginAnswer();
             state.Text=Locale.T("正在思考…");answer.Clear();streaming=true;
@@ -443,8 +448,10 @@ partial class Desk:Pane,IMessageFilter {
             history=Locale.T("上次提问：")+Reading.Cut(q,350)+Locale.T("\n上次讲解：")+Reading.Cut(answer.Text,900);
             if(cfg.Speak&&!silent&&submitted>=0)voice.Seal(answer.Text);
             ReportLatency();
+            TelemetryClient.Current?.Record("teaching_completed",null,(int)Math.Min(600000,watch.ElapsedMilliseconds));
             state.Text=silent?Locale.T("朗读不可用，请检查声音"):Locale.T("可继续追问");busy=false;
         }catch(Exception e){if(!ct.IsCancellationRequested){
+            TelemetryClient.Current?.Record("teaching_failed",e is OperationCanceledException?"timeout":e is System.Net.Http.HttpRequestException?"network":"processing");
             Fail(e is OperationCanceledException?new Exception(Locale.T("回答超时，请重试。")):e);
         }}
     }

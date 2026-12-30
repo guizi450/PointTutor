@@ -408,6 +408,7 @@ partial class Desk {
             if(shutting||token.IsCancellationRequested||selection==null)return;
             session=new CoachSession(selection,goal,profile,engine,audio);
             dialog=false;
+            TelemetryClient.Current?.Record("feature_used","coach");
             await session.Run();
         }catch(Exception ex){if(!shutting)answer.Text=PublicError(ex,profile);}
         finally{

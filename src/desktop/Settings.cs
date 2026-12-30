@@ -13,7 +13,7 @@ sealed class Settings:Sheet {
     readonly Label route,hoverInfo,visionInfo;
     internal bool HoverEnabled=>hover.Checked;
     internal Keys[] Shortcuts {get;private set;}
-    public Settings(Profile p,bool fastHover=false,Keys[] shortcuts=null):base(542,551,Locale.T("偏好设置")){
+    public Settings(Profile p,bool fastHover=false,Keys[] shortcuts=null):base(542,TelemetryClient.ShowChoice?613:551,Locale.T("偏好设置")){
         SuspendLayout();
         draft=new Profile(p.Index,p.Name,p.Base,p.Model){Secret=p.Secret,Vision=p.Vision};
         Caption(Locale.T("当前通道"),109,87,186,20,9,false,Surface.Graphite);
@@ -49,8 +49,29 @@ sealed class Settings:Sheet {
         language=Put(new ChoiceBox{AccessibleName=Locale.T("语言"),Glyph="\uE774"},264,405,235,37);
         language.Items.AddRange(new[]{"English","简体中文"});language.SelectedIndex=Locale.English?0:1;
         Caption(Locale.T("选择后保存并重新启动软件。"),39,446,460,21,9,false,Night.Dim);
-        ActionButton(Locale.T("取消"),293,486,83,42,Close).Quiet=true;
-        ActionButton(Locale.T("保存设置"),386,486,132,42,()=>{
+        var tel=TelemetryClient.Current;
+        Switch stats=null;
+        int footer=TelemetryClient.ShowChoice?548:486;
+        if(TelemetryClient.ShowChoice){
+            string T(string zh,string en)=>Locale.English?en:zh;
+            stats=Put(new Switch{Name="GitHubStats",AccessibleName=T("匿名使用统计","Usage analytics"),Checked=tel?.Enabled==true,Enabled=tel!=null},456,491,40,34);
+            Caption(T("匿名使用统计","Usage analytics"),39,491,151,34,10,true);
+            ActionButton(T("隐私说明","Privacy"),195,490,106,36,()=>MessageBox.Show(this,
+                (Locale.English?TelemetryClient.NoticeEn:TelemetryClient.Notice)+(tel==null?T("\n未连接服务，不会上报。","\nDisconnected. No reports are sent."):""),T("统计说明","Usage analytics"))).Quiet=true;
+            var erase=ActionButton(T("删除数据","Delete data"),308,490,130,36,()=>{});
+            erase.Enabled=tel!=null;
+            erase.Click+=async (sender,args)=>{
+                if(tel==null||MessageBox.Show(this,T("关闭统计并删除本次安装的统计数据？","Disable analytics and delete data for this installation?"),T("删除统计数据","Delete analytics"),MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                stats.Checked=false;stats.Enabled=erase.Enabled=false;
+                var ok=await tel.Delete();
+                if(IsDisposed)return;
+                stats.Enabled=erase.Enabled=true;
+                MessageBox.Show(this,ok?T("已删除本次安装的统计数据。","Data deleted."):T("统计已关闭，删除未完成，请重试。","Analytics off. Retry deletion later."));
+            };
+        }
+        ActionButton(Locale.T("取消"),293,footer,83,42,Close).Quiet=true;
+        ActionButton(Locale.T("保存设置"),386,footer,132,42,()=>{
+            if(stats!=null&&tel!=null&&tel.Enabled!=stats.Checked)tel.SetConsent(stats.Checked);
             p.Model=draft.Model;p.Base=draft.Base;p.Secret=draft.Secret;p.Vision=draft.Vision;
             DialogResult=DialogResult.OK;
         },true,"\uE73E");
@@ -67,6 +88,7 @@ sealed class Settings:Sheet {
     internal override void PaintLayer(Graphics g,Rectangle clip){
         Card(g,24,73,494,103);
         Card(g,24,398,494,76);
+        if(TelemetryClient.ShowChoice)Card(g,24,481,494,55);
         Hardware.Grille(g,Box(40,95,56,58),Px(8));
         Card(g,24,190,494,163);
         using(var pen=new Pen(Color.FromArgb(42,Color.Black)))g.DrawLine(pen,Box(43,271,0,0).Location,Box(499,271,0,0).Location);
