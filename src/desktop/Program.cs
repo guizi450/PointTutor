@@ -23,6 +23,15 @@ class Program {
             try{
                 if(Locale.DefaultEnglish!=expected||!File.Exists(Path.Combine(ProjectPaths.Workers,"tts_worker.py")))throw new Exception("Installation files or language");
                 Locale.ForTest(expected);Setup();
+                using(var guide=new ModelGuide(expected)){
+                    guide.CreateControl();
+                    var cards=guide.Controls.OfType<Panel>().Single().Controls.OfType<Panel>().ToArray();
+                    if(cards.Length!=3||guide.Text.StartsWith("PointTutor")!=expected)throw new Exception("Guide language");
+                    foreach(string folder in new[]{"vision","asr","qwen-tts"}){
+                        var path=Path.Combine(ProjectPaths.Runtime,"models",folder);
+                        if(!Directory.Exists(path)||!cards.Any(c=>c.Controls.OfType<TextBox>().Single().Text==path&&c.Controls.OfType<LinkLabel>().Count()>=2))throw new Exception("Guide paths");
+                    }
+                }
                 using(var prefs=new Settings(Config.Defaults()[3])){
                     if(prefs.SelectedEnglish!=expected||!prefs.Controls.OfType<ChoiceBox>().Any(c=>c.Items.Contains("English")&&c.Items.Contains("简体中文")))throw new Exception("Language setting");
                     if(prefs.Controls.Cast<Control>().Any(c=>c.Text.Contains("匿名统计")))throw new Exception("Unexpected analytics");
@@ -32,6 +41,13 @@ class Program {
             return;
         }
         Setup();
+        if(args.Length==1&&(args[0]=="--model-guide"||args[0]=="--model-guide=zh"||args[0]=="--model-guide=en")){
+            bool en=args[0]=="--model-guide"?Locale.English:args[0]=="--model-guide=en";
+            using(var guide=new ModelGuide(en)){
+                guide.ShowDialog();
+                if(!guide.Launch)return;
+            }
+        }
         using(var mutex=new Mutex(true,@"Local\PointTutor.OpenSource.Desktop",out bool first)){
             if(!first){MessageBox.Show(Locale.T("指尖课堂已在运行。请在主窗口底部查看快捷键。"));return;}
             Application.Run(new Desk());

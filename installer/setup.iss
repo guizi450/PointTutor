@@ -1,4 +1,4 @@
-﻿#define AppVersion "1.3.5"
+﻿#define AppVersion "1.3.6"
 #ifdef ChineseFirst
   #define LangSuffix "ZH"
 #else
@@ -48,10 +48,10 @@ en.OpenApp=Launch PointTutor
 zh.OpenApp=启动指尖课堂
 en.Models=Optional Model Setup
 zh.Models=可选模型安装
-en.OpenModelGuide=Open model download guide (optional)
-zh.OpenModelGuide=打开模型下载指引（可选）
-en.ModelFinish=PointTutor is installed. No AI models are bundled.%n%nChoose what you need:%n• Microphone recognition: SenseVoiceSmall (optional)%n• Natural voice: Qwen3-TTS 1.7B CustomVoice (optional)%n• Local screen understanding: Qwen3-VL 4B (optional)%n%nFor basic use, enter your own API key and use Windows speech. No local models required. Select the guide below to see download links and setup steps.
-zh.ModelFinish=指尖课堂已安装，安装包未内置 AI 模型。%n%n按需下载：%n• 麦克风语音识别：SenseVoiceSmall（可选）%n• 自然朗读：Qwen3-TTS 1.7B CustomVoice（可选）%n• 本地看屏：Qwen3-VL 4B（可选）%n%n基础使用只需填写 API Key，使用 Windows 系统语音，无需本地模型。勾选下方指引即可查看下载链接和安装方式。
+en.OpenModelGuide=Model download guide
+zh.OpenModelGuide=模型下载指引
+en.ModelFinish=PointTutor is installed. No AI models are bundled.%n%nChoose what you need:%n• Microphone recognition: SenseVoiceSmall (optional)%n• Natural voice: Qwen3-TTS 1.7B CustomVoice (optional)%n• Local screen understanding: Qwen3-VL 4B (optional)%n%nFor basic use, enter your own API key and use Windows speech. No local models required. Click Finish to see download links and local folders. No models will download automatically.
+zh.ModelFinish=指尖课堂已安装，安装包未内置 AI 模型。%n%n按需下载：%n• 麦克风语音识别：SenseVoiceSmall（可选）%n• 自然朗读：Qwen3-TTS 1.7B CustomVoice（可选）%n• 本地看屏：Qwen3-VL 4B（可选）%n%n基础使用只需填写 API Key，使用 Windows 系统语音，无需本地模型。点击「完成」后自动显示模型下载链接和本机存放目录，不会自动下载。
 en.DotNetRequired=.NET Framework 4.8 is required. Please install it first.
 zh.DotNetRequired=需要 .NET Framework 4.8，请先安装。
 en.Lightweight=This installer does not include AI model weights. Use a model API with system speech, or launch Optional Model Setup after installation.
@@ -80,11 +80,9 @@ Name: "{group}\{cm:AppTitle}"; Filename: "{app}\PointTutor.exe"; WorkingDir: "{a
 Name: "{group}\{cm:Models}"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\setup\model_setup.ps1"""; WorkingDir: "{app}"
 Name: "{group}\{cm:UninstallProgram,{cm:AppTitle}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{cm:AppTitle}"; Filename: "{app}\PointTutor.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\{cm:OpenModelGuide}"; Filename: "{app}\PointTutor.exe"; Parameters: "--model-guide"; WorkingDir: "{app}"
 [UninstallDelete]
 Type: files; Name: "{app}\language.default"
-[Run]
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\setup\model_setup.ps1"" -Language {language}"; WorkingDir: "{app}"; Description: "{cm:OpenModelGuide}"; Flags: nowait postinstall skipifsilent unchecked
-Filename: "{app}\PointTutor.exe"; WorkingDir: "{app}"; Description: "{cm:OpenApp}"; Flags: nowait postinstall skipifsilent
 [Code]
 function InitializeSetup(): Boolean;
 var R: Cardinal;
@@ -112,7 +110,13 @@ begin
   end;
 end;
 procedure CurStepChanged(CurStep: TSetupStep);
+var Code: Integer;
 begin
+  if (CurStep = ssDone) and not WizardSilent then begin
+    if not ExecAsOriginalUser(ExpandConstant('{app}\PointTutor.exe'), '--model-guide=' + ActiveLanguage,
+        ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code) then
+      MsgBox(SysErrorMessage(Code), mbError, MB_OK);
+  end;
   if CurStep = ssPostInstall then begin
     if not SaveStringToFile(ExpandConstant('{app}\language.default'), ActiveLanguage + #13#10, False) then
       RaiseException('Unable to save the installer language.');

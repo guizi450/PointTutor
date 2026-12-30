@@ -12,7 +12,7 @@
 - **多模型**：支持本地 Qwen3-VL 4B，也可使用用户自行配置的 OpenAI、DeepSeek、豆包、混元、Claude 等 API；本地用量面板记录本客户端调用。
 
 ## 下载与语言
-从 [Releases](https://github.com/guizi450/PointTutor/releases/latest) 下载轻量 Windows 安装包，不包含模型权重和重型 AI 推理环境。安装时可选简体中文或英文；GitHub 默认英文，Gitee 默认中文。安装后在「设置 → 语言 → 保存」中切换，程序将重启并记住选择。仅用自填 API 和 Windows 系统语音即可开始基本对话；安装结束页可勾选「打开模型下载指引」，也可随时从开始菜单打开「可选模型安装」。指引列出 SenseVoiceSmall（麦克风语音识别）、Qwen3-TTS 1.7B CustomVoice（自然朗读）和 Qwen3-VL 4B（本地看屏），按需选择，只有主动选择下载才会下载模型。Windows 系统语音需要对应语言包。
+从 [Releases](https://github.com/guizi450/PointTutor/releases/latest) 下载轻量 Windows 安装包，不包含模型权重和重型 AI 推理环境。安装时可选简体中文或英文；GitHub 默认英文，Gitee 默认中文。安装后在「设置 → 语言 → 保存」中切换，程序将重启并记住选择。仅用自填 API 和 Windows 系统语音即可开始基本对话；点击「完成」会自动弹出模型下载指引，可复制实际路径、打开目录或访问下载链接。开始菜单可重新打开「模型下载指引」，另有「可选模型安装」工具。指引列出 SenseVoiceSmall（麦克风语音识别）、Qwen3-TTS 1.7B CustomVoice（自然朗读）和 Qwen3-VL 4B（本地看屏），按需选择，只有主动选择下载才会下载模型。Windows 系统语音需要对应语言包。
 
 ## 快速开始
 
