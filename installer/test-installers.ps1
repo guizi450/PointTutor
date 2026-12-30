@@ -1,10 +1,10 @@
-﻿$ErrorActionPreference='Stop'
+$ErrorActionPreference='Stop'
 Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $root=$pwd.Path
 if(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PointTutor.OpenSource_is1'){throw 'Existing PointTutor Open Source installation: use a clean test account.'}
 foreach($case in @(@{Build='en';Lang='en';Extra=''},@{Build='zh';Lang='zh';Extra=''},@{Build='en';Lang='zh';Extra='/LANG=zh'},@{Build='zh';Lang='en';Extra='/LANG=en'})){
   $lang=$case.Lang; $build=$case.Build
-  $name="PointTutor_OpenSource_1.3.4_Windows_x64_$($build.ToUpperInvariant()).exe"
+  $name="PointTutor_OpenSource_1.3.5_Windows_x64_$($build.ToUpperInvariant()).exe"
   $installer=(Resolve-Path -LiteralPath (Join-Path 'artifacts\releases' $name)).Path
   $target=Join-Path $root ("artifacts\installer-test-"+$lang+'-'+[Guid]::NewGuid().ToString('N').Substring(0,8))
   if(Test-Path -LiteralPath $target){throw 'Test path already exists.'}

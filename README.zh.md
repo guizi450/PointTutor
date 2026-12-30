@@ -12,12 +12,14 @@
 - **多模型**：支持本地 Qwen3-VL 4B，也可使用用户自行配置的 OpenAI、DeepSeek、豆包、混元、Claude 等 API；本地用量面板记录本客户端调用。
 
 ## 下载与语言
-从 [Releases](https://github.com/guizi450/PointTutor/releases/latest) 下载轻量 Windows 安装包，不包含模型权重和重型 AI 推理环境。安装时可选简体中文或英文；GitHub 默认英文，Gitee 默认中文。安装后在「设置 → 语言 → 保存」中切换，程序将重启并记住选择。仅用自填 API 和 Windows 系统语音即可开始基本对话；可通过开始菜单「可选模型安装」自行准备本地语音和看屏模型。Windows 系统语音需要对应语言包。
+从 [Releases](https://github.com/guizi450/PointTutor/releases/latest) 下载轻量 Windows 安装包，不包含模型权重和重型 AI 推理环境。安装时可选简体中文或英文；GitHub 默认英文，Gitee 默认中文。安装后在「设置 → 语言 → 保存」中切换，程序将重启并记住选择。仅用自填 API 和 Windows 系统语音即可开始基本对话；安装结束页可勾选「打开模型下载指引」，也可随时从开始菜单打开「可选模型安装」。指引列出 SenseVoiceSmall（麦克风语音识别）、Qwen3-TTS 1.7B CustomVoice（自然朗读）和 Qwen3-VL 4B（本地看屏），按需选择，只有主动选择下载才会下载模型。Windows 系统语音需要对应语言包。
 
 ## 快速开始
 
 ### 1. 环境准备
-Windows 10/11 64 位、.NET SDK、.NET Framework 4.8 Developer Pack、Windows SDK、PowerShell 7 与 Python 3.13（本地语音和模型脚本需要）。基础 API 模式建议 8GB 内存，16GB 更舒适。Qwen 自然朗读需要兼容 CUDA/BF16 的 NVIDIA 显卡。
+- **直接安装 / 基础 API 模式**：Windows 10/11 64 位、.NET Framework 4.8、网络、自备 API Key；系统语音需对应 Windows 语言包。不需要 Python、开发 SDK 或独立显卡。内存建议 8GB，16GB 更舒适。
+- **从源码编译**：.NET SDK、.NET Framework 4.8 Developer Pack、Windows SDK、PowerShell 7。
+- **可选本地模型**：模型安装脚本需要 Python 3.13，本地 Qwen 看屏及自然朗读需兼容 NVIDIA 显卡及运行库。
 
 ### 2. 编译
 在 PowerShell 7 中执行：

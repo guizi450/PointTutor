@@ -12,12 +12,14 @@ An open-source desktop learning companion for Windows. Point at an unfamiliar in
 - **Multiple models:** local Qwen3-VL 4B or user-configured model APIs such as OpenAI, DeepSeek, Doubao, Hunyuan and Claude. The local usage panel shows requests made by this client.
 
 ## Downloads
-Download the lightweight Windows installer from [Releases](https://github.com/guizi450/PointTutor/releases/latest). No model weights or heavy AI runtime are bundled. Select English or Simplified Chinese in the installer; GitHub defaults to English and Gitee defaults to Chinese. After installation use Settings → Language → Save to restart in the selected language. Use your own API with Windows speech for immediate basic use, or run the optional Model Setup shortcut to prepare local speech and vision. Windows speech requires the matching Windows language pack.
+Download the lightweight Windows installer from [Releases](https://github.com/guizi450/PointTutor/releases/latest). No model weights or heavy AI runtime are bundled. Select English or Simplified Chinese in the installer; GitHub defaults to English and Gitee defaults to Chinese. After installation use Settings → Language → Save to restart in the selected language. Use your own API with Windows speech for immediate basic use, or select **Open model download guide** on the installer's final page (also available from Start → Optional Model Setup). The guide lists SenseVoiceSmall for microphone recognition, Qwen3-TTS 1.7B CustomVoice for natural narration, and Qwen3-VL 4B for local screen understanding. Model downloads begin only when you choose a setup option. Windows speech requires the matching Windows language pack.
 
 ## Getting started
 
 ### 1. Requirements
-Windows 10/11 x64, .NET SDK, .NET Framework 4.8 Developer Pack, Windows SDK, PowerShell 7 and Python 3.13 for local speech/setup scripts. For basic API mode, 8 GB RAM is a suggested starting point; 16 GB is preferable. Natural Qwen narration needs a compatible NVIDIA GPU with CUDA/BF16 support.
+- **Prebuilt installer / basic API mode:** Windows 10/11 x64, .NET Framework 4.8, internet connection, your API key and matching Windows language pack for system speech. No Python, developer SDK or GPU required. 8 GB RAM is a suggested starting point; 16 GB is preferable.
+- **Build from source:** .NET SDK, .NET Framework 4.8 Developer Pack, Windows SDK and PowerShell 7.
+- **Optional local models:** Python 3.13 for the local setup scripts; local Qwen vision and natural narration require a compatible NVIDIA GPU/runtime.
 
 ### 2. Build
 In PowerShell 7:
